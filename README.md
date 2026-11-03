@@ -179,7 +179,7 @@ backend/tests/     pytest
 
 ```bash
 cd backend
-python -m pytest -q                 # ~180 tests, ~8 min with the docker runner
+python -m pytest -q                 # ~185 tests, ~6 min with the docker runner
 python scripts/calibrate.py         # after changing a problem or the sandbox image
 python scripts/loadtest.py          # p50/p99 per language; --concurrent 50 for a burst
 ```
