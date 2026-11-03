@@ -35,11 +35,21 @@ _Nothing scouted for this module yet._
 
 ---
 
+### Decided 2026-11-03
+- **Coding is one surface in three situations**, not three tools: practice (a roadmap through DSA concepts: basics first,
+  finishing a concept unlocks the next and opens its questions), the interview (the panel states the problem and the
+  workspace opens *in the interview room*, beside the avatars), and **AI-assisted coding as its own mode**, per company
+  or round, because only some companies interview that way. Practice and AI-assisted are not built yet.
+- **Interview, built but dormant:** the workspace opens only when the open question is itself a coding question; today none can be asked (the bank has no coding items and M06 asks for verbal only), so M06's planner still drops coding rounds. The student cannot open it. Switching it on needs coding items in M05, M06 asking for them, and the planner serving `coding`.
+- **AI-assisted, built (frontend):** a separate per-round mode; the assistant, its panel and its events exist only when `mode` is `ai_assisted`. **Open:** who sets it for a real round.
+- **Not yet decided:** keeping the mic on while coding so the panel hears the candidate think aloud (M06 turns it off in
+  code mode; spoken answers end a turn, so narration needs its own channel).
+
 ## 1. Where the module stands
 
 | | |
 |---|---|
-| Status | **Not started.** No code exists — no backend, no frontend, no tests. |
+| Status | **Frontend slice 1 built (2026-11-03)** in `Frontend/frontend_M07_Live_Coding`: the screen on a mock judge, styled with the shell's tokens, mountable as a drawer from the mock interview. No backend, no sandbox, no trace. See its README. |
 | Spec | Written, and the source of every row below. |
 | Scope | 18 functional requirements (12 of them P0), 8 acceptance metrics (3 release-blocking), 16 edge cases. |
 
@@ -56,8 +66,8 @@ Spec §4, verbatim. This is the authoritative list.
 
 | FR | | Priority |
 |---|---|---|
-| FR-7.1 | ⬜ Monaco editor with syntax highlighting for Python, Java, C++, JavaScript | P0 |
-| FR-7.2 | ⬜ Textarea fallback that supports run + tests | P0 |
+| FR-7.1 | 🟡 Monaco editor with syntax highlighting for Python, Java, C++, JavaScript — built, lazy-loaded from a CDN (self-host later) | P0 |
+| FR-7.2 | 🟡 Textarea fallback that supports run + tests — built; falls back after 8 s | P0 |
 | FR-7.3 | ⬜ Execute in an isolated sandbox: no network, resource-capped, non-root | P0 |
 | FR-7.4 | ⬜ Per-language time multipliers calibrated against the reference solution | P0 |
 | FR-7.5 | ⬜ Visible sanity tests (3) + hidden scoring suite + 1 adversarial case | P0 |
@@ -67,12 +77,12 @@ Spec §4, verbatim. This is the authoritative list.
 | FR-7.9 | ⬜ Empirical complexity estimate from scaled runs | P1 |
 | FR-7.10 | ⬜ Narration alignment between transcript and edit timeline | P1 |
 | FR-7.11 | ⬜ Detect and classify paste events | P0 |
-| FR-7.12 | ⬜ Compile errors get a free retry and are not scored as incorrect | P0 |
+| FR-7.12 | 🟡 Compile errors get a free retry and are not scored as incorrect — built for JavaScript in the browser mock (one message, nothing scored); the real compilers are the backend's | P0 |
 | FR-7.13 | ⬜ Judge p99 ≤ 3 s for a typical solution | P0 |
-| FR-7.14 | ⬜ Never lose code on disconnect (local persistence + server autosave) | P0 |
+| FR-7.14 | 🟡 Never lose code on disconnect — local autosave built and tested (2 s, flush on hide); server autosave not yet | P0 |
 | FR-7.15 | ⬜ Coding replay in the report | P1 |
-| FR-7.16 | ⬜ Interviewer can reference the live buffer in its questions | P1 |
-| FR-7.17 | ⬜ Sandbox unavailable → score by reading, marked `execution_unavailable` | P0 |
+| FR-7.16 | 🟡 Interviewer can reference the live buffer in its questions — the screen exposes `getBuffer()` and debounced `buffer` events; M06 sends the submitted code as the answer (checked live: the panel followed up on it) but does not consume the live buffer yet | P1 |
+| FR-7.17 | 🟡 Sandbox unavailable → score by reading, marked `execution_unavailable` — the screen shows this state; scoring by reading is the backend's | P0 |
 | FR-7.18 | ⬜ Zero sandbox escapes | P0 |
 
 ---
