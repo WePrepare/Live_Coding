@@ -1,0 +1,25 @@
+{
+  "id": "M07",
+  "name": "Live Coding Surface & Auto-Judge",
+  "repo": "Live_Coding",
+  "spec": "plan_in_depth/M07_Live_Coding.md (todo branch)",
+  "api_prefix": "/v1/coding",
+  "depends_on": [
+    {"module": "M4", "what": "student profile: primary language", "required": false,
+     "on_missing": "The editor starts in Python. Pick your language from the menu above the editor."},
+    {"module": "M5", "what": "problem bank", "required": false,
+     "on_missing": "Using the built-in bank of 6 problems (backend/app/problems.py) until M5 serves problems."},
+    {"module": "M6", "what": "session, turn creation, voice transcript", "required": false,
+     "on_missing": "Rounds start from this page (POST /v1/coding/turns). Narration comes from the browser's speech recognition or the 'type instead' box."},
+    {"module": "M12", "what": "validation protocol for narration alignment", "required": false,
+     "on_missing": "Narration alignment is shown as a coaching observation and never enters the score."},
+    {"module": "M13", "what": "platform scoring", "required": false,
+     "on_missing": "This module's own judge scores the round out of 100 (correctness 50, efficiency 15, quality 15, process 20)."},
+    {"module": "M18", "what": "integrity signals", "required": false,
+     "on_missing": "External pastes are recorded as integrity signals in the replay (integrity_signals) and wait there for M18."},
+    {"module": "M19", "what": "report surface", "required": false,
+     "on_missing": "The report and coding replay are shown here at the end of the round."}
+  ],
+  "feeds": ["M13", "M19"],
+  "sandbox": {"runners": ["docker", "judge0", "local"], "image": "lcs-sandbox:1", "languages_executed": ["python", "java", "cpp", "javascript"]}
+}

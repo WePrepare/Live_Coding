@@ -121,8 +121,8 @@ STYLE = {
 RUNG_RULES = {
     1: "Rung 1 (Nudge): name the concept or the part of the code to look at. Do not describe the algorithm.",
     2: "Rung 2 (Approach): describe the strategy in words. No code and no pseudocode.",
-    3: "Rung 3 (Outline): give a pseudocode outline of at most 6 short lines. Do not write Python syntax.",
-    4: "Rung 4 (Code hint): give one Python fragment of at most 3 lines that unblocks the specific issue, plus one sentence. Never write the whole function.",
+    3: "Rung 3 (Outline): give a pseudocode outline of at most 6 short lines. Do not write real code syntax.",
+    4: "Rung 4 (Code hint): give one fragment of at most 3 lines, in the coder's language, that unblocks the specific issue, plus one sentence. Never write the whole function.",
 }
 
 SYSTEM = """You are the helper in a live coding practice session. You coach; you never solve.
@@ -152,7 +152,7 @@ def _run_context(visible: list[GradedTest] | None) -> str:
 
 
 def _fallback(problem: Problem, rung: int, trigger: str, visible: list[GradedTest] | None,
-              syntax: dict | None) -> str:
+              syntax: dict | None, language: str = "python") -> str:
     if syntax:
         return f"Line {syntax.get('line')} doesn't parse ({syntax.get('message')}). Check brackets, colons and indentation there."
     if trigger == "inefficiency":
@@ -165,7 +165,10 @@ def _fallback(problem: Problem, rung: int, trigger: str, visible: list[GradedTes
             prefix = f"Example {bad.id} expected {bad.expected!r} but got {bad.got!r}. "
         elif bad is not None and bad.error:
             prefix = f"Example {bad.id} raised {bad.error.get('type')} on line {bad.error.get('line')}. "
-    return prefix + problem.hints[rung - 1]
+    text = problem.hints[rung - 1]
+    if rung == 4 and language != "python":
+        text = problem.hints[2]          # the fallback code hint is Python; give the outline instead
+    return prefix + text
 
 
 async def generate(session: Session, problem: Problem, decision: HintDecision,
@@ -182,8 +185,11 @@ async def generate(session: Session, problem: Problem, decision: HintDecision,
                          f"{problem.optimal_complexity}. Gently warn that this will be slow on large inputs, without giving the approach."),
     }[decision.trigger]
 
+    from .languages import LANGUAGES
+    lang = LANGUAGES.get(session.language)
     user = (
         f"Coder level: {band}. Style: {STYLE[band]}\n"
+        f"Language: {lang.label if lang else session.language}\n"
         f"{RUNG_RULES[decision.rung]}\n\n"
         f"Problem: {problem.title}\n{problem.statement}\n\n"
         f"Current code:\n{numbered(code) or '(empty)'}\n\n"
@@ -194,4 +200,4 @@ async def generate(session: Session, problem: Problem, decision: HintDecision,
     )
     text = await llm.text(model=config.HELPER_MODEL, system=SYSTEM, user=user,
                           max_tokens=300, temperature=0.4)
-    return text or _fallback(problem, decision.rung, decision.trigger, visible, syntax)
+    return text or _fallback(problem, decision.rung, decision.trigger, visible, syntax, session.language)

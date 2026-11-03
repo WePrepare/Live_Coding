@@ -16,144 +16,166 @@
 </script>
 <style>
 :root{
-  --paper:#F3F5F7; --panel:#FFFFFF; --ink:#16202B; --ink-2:#4A5765; --ink-3:#7D8995;
+  --paper:#F3F5F7; --panel:#FFFFFF; --ink:#16202B; --ink-2:#4A5765; --ink-3:#6B7783;
   --line:#D9DEE4; --judge:#2B59C3; --judge-soft:#E7EDFA; --helper:#0B7A6B; --helper-soft:#E3F3F0;
-  --alert:#B4441B; --alert-soft:#FBEDE6; --pass:#1F7A3A; --pass-soft:#E5F3E9;
-  --fill:#2B59C3; --stripe:#5A7FD6; --btn-bg:#16202B; --btn-fg:#FFFFFF; --chip-fg:#0A5A4F; --flash:#BFE6DD;
-  --helper-line:#9FD3C9; --ladder-off:#CFE6E1; --err-fg:#7A2D10; --scrim:rgba(22,32,43,.38);
+  --alert:#B4441B; --alert-soft:#FBEDE6; --pass:#1F7A3A; --pass-soft:#E5F3E9; --warn:#8A5A00; --warn-soft:#FBF1DC;
+  --fill:#2B59C3; --btn-bg:#16202B; --btn-fg:#FFFFFF; --err-fg:#7A2D10; --scrim:rgba(22,32,43,.38);
   --ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --code:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --paper:#0F151B; --panel:#17202A; --ink:#E6EBF0; --ink-2:#AEB9C4; --ink-3:#7F8C99;
+  --paper:#0F151B; --panel:#17202A; --ink:#E6EBF0; --ink-2:#AEB9C4; --ink-3:#8E9AA6;
   --line:#2A3642; --judge:#7FA2F5; --judge-soft:#1E2B47; --helper:#3DBFAB; --helper-soft:#12332E;
-  --alert:#F08A5D; --alert-soft:#3A2018; --pass:#5CC47C; --pass-soft:#15301F;
-  --fill:#3F6BD8; --stripe:#5A82E6; --btn-bg:#E6EBF0; --btn-fg:#0F151B; --chip-fg:#8FE0D2; --flash:#1F5A50;
-  --helper-line:#2C6F64; --ladder-off:#24443F; --err-fg:#F6B79C; --scrim:rgba(0,0,0,.6);
+  --alert:#F08A5D; --alert-soft:#3A2018; --pass:#5CC47C; --pass-soft:#15301F; --warn:#E8B45A; --warn-soft:#33290F;
+  --fill:#3F6BD8; --btn-bg:#E6EBF0; --btn-fg:#0F151B; --err-fg:#F6B79C; --scrim:rgba(0,0,0,.6);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:var(--ui);font-size:14px;line-height:1.5;color:var(--ink);background:var(--paper)}
-button,select,textarea{font:inherit;color:inherit}
+button,select,textarea,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--judge);outline-offset:2px}
 code,.mono{font-family:var(--code);font-size:12.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* top bar */
-.top{height:60px;display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{min-height:56px;display:flex;align-items:center;gap:14px;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .mark{font-weight:600;font-size:17px;letter-spacing:-.01em}
 .mark span{color:var(--judge)}
-.setup{display:flex;gap:8px;align-items:center;flex-shrink:0}
-#problemSel{max-width:230px}
-select{height:34px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 10px}
+.setup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text]{height:34px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 10px}
 .btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--ink-3)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.primary{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg)}
 .btn.judge{background:var(--fill);border-color:var(--fill);color:#fff}
-.btn.icon{width:34px;padding:0;flex-shrink:0;font-size:16px;line-height:1}
-.btn.helper{color:var(--helper);border-color:var(--helper-line)}
-.clock{font-variant-numeric:tabular-nums;color:var(--ink-2)}
-.chip{flex-shrink:0;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:var(--helper-soft);color:var(--chip-fg);font-weight:500;font-size:13px}
-.chip.flash{animation:flash 1.2s ease-out}
-@keyframes flash{0%{background:var(--flash)}100%{background:var(--helper-soft)}}
+.btn.small{height:28px;padding:0 10px;font-size:13px}
+.btn.link{border:0;background:none;color:var(--judge);padding:0 4px;height:auto}
+.btn.icon{width:34px;padding:0}
+.round{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--ink-2)}
+.round b{font-variant-numeric:tabular-nums;color:var(--ink)}
 
-/* score meter: the one bold element */
-.meter{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:14px}
-.meter-total{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;min-width:58px;text-align:right;white-space:nowrap;flex-shrink:0}
-.meter-total small{font-size:13px;color:var(--ink-3);font-weight:400}
-.bar{display:flex;gap:3px;flex:0 1 440px;min-width:0}
-.seg{position:relative;height:30px;background:var(--judge-soft);border-radius:3px;overflow:hidden}
-.seg i{position:absolute;inset:0 auto 0 0;width:0;overflow:hidden;font-style:normal;background:var(--fill);transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.seg.projected i{background:repeating-linear-gradient(135deg,var(--fill) 0 6px,var(--stripe) 6px 12px)}
-.seg b{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:500;color:var(--ink);white-space:nowrap}
-.seg i b{color:#fff}   /* white copy of the label, clipped to the filled part */
-
-/* layout */
-.grid{display:grid;grid-template-columns:340px minmax(0,1fr) 340px;height:calc(100% - 60px)}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);height:calc(100% - 57px)}
 .col{min-height:0;display:flex;flex-direction:column}
-.problem{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:22px 22px 28px}
-.problem h1{font-size:21px;line-height:1.25;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
-.meta{color:var(--ink-3);font-size:13px;margin-bottom:16px}
-.statement p{margin:0 0 12px;max-width:62ch}
+.left{border-right:1px solid var(--line);background:var(--panel)}
+.who{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.who strong{font-weight:600}
+.who .note{font-size:12.5px}
+.problem{padding:16px 18px;overflow:auto;flex:0 1 auto;max-height:46%;border-bottom:1px solid var(--line)}
+.problem h1{font-size:19px;line-height:1.25;margin:0 0 4px;font-weight:600}
+.meta{color:var(--ink-3);font-size:13px;margin-bottom:10px}
+.statement p{margin:0 0 10px;max-width:62ch}
 .statement code{background:var(--paper);padding:1px 5px;border-radius:4px}
-.problem h2{font-size:14px;font-weight:600;margin:22px 0 8px}
-.ex{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-family:var(--code);font-size:12.5px;overflow-x:auto}
+.constraints{font-size:12.5px;color:var(--ink-2);background:var(--paper);border-radius:6px;padding:6px 10px;margin:6px 0 10px}
+.ex{border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:6px;font-family:var(--code);font-size:12px;overflow-x:auto}
 .ex .k{color:var(--ink-3)}
 .note{color:var(--ink-3);font-size:13px}
-
-.work{background:var(--paper)}
-#editor{flex:1;min-height:200px;border-bottom:1px solid var(--line)}
-.actions{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-.actions .status{margin-left:auto;color:var(--ink-3);font-size:13px}
-.actions .status.err{color:var(--alert)}
-.results{height:230px;overflow:auto;background:var(--panel);padding:12px 14px}
-.empty{color:var(--ink-3);padding:6px 0}
-.test{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-bottom:1px solid var(--paper)}
-.badge{display:inline-block;font-size:12px;font-weight:500;padding:1px 8px;border-radius:10px;text-align:center}
-.b-pass{background:var(--pass-soft);color:var(--pass)}
-.b-fail,.b-error,.b-timeout,.b-not_run{background:var(--alert-soft);color:var(--alert)}
-.test .detail{font-family:var(--code);font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
-.test .t{color:var(--ink-3);font-size:12px;font-variant-numeric:tabular-nums}
-.console{margin-top:10px;font-family:var(--code);font-size:12px;white-space:pre-wrap;background:var(--paper);border-radius:6px;padding:8px 10px;color:var(--ink-2)}
-.errbox{border-left:3px solid var(--alert);background:var(--alert-soft);padding:8px 12px;font-family:var(--code);font-size:12.5px;color:var(--err-fg)}
-
-/* helper */
-.helper{border-left:1px solid var(--line);background:var(--panel)}
-.helper header{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
-.helper header h2{font-size:15px;margin:0 0 2px;font-weight:600}
-.mode{font-size:13px;color:var(--ink-3)}
-.feed{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
-.hint{border:1px solid var(--line);border-radius:8px;padding:10px 12px;animation:in .35s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.hint .why{font-size:12px;color:var(--ink-3);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
-.ladder{display:inline-flex;gap:2px;align-items:flex-end}
-.ladder i{width:4px;background:var(--ladder-off);border-radius:1px}
-.ladder i.on{background:var(--helper)}
-.hint .rung{font-weight:600;color:var(--helper);font-size:13px;margin-left:6px}
-.hint .body{white-space:pre-wrap;overflow-wrap:anywhere}
-.hint.you{background:var(--paper);border-color:transparent;align-self:flex-end;max-width:85%}
+.feed{flex:1;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.msg{border:1px solid var(--line);border-radius:8px;padding:9px 12px;animation:in .3s ease-out}
+.msg .why{font-size:12px;color:var(--ink-3);margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.msg.probe{border-color:var(--judge);background:var(--judge-soft)}
+.msg.hint{border-color:var(--helper);background:var(--helper-soft)}
+.msg.you{background:var(--paper);border-color:transparent;align-self:flex-end;max-width:88%}
+.msg .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.msg .body{white-space:pre-wrap;overflow-wrap:anywhere}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.talk{border-top:1px solid var(--line);padding:10px 18px 14px;display:flex;flex-direction:column;gap:8px}
+.talkrow{display:flex;gap:8px;align-items:center}
+.talkrow input{flex:1;min-width:0}
+.listen{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-right:4px}
+.listen i{width:3px;background:var(--helper);border-radius:1px;height:4px}
+.listen.on i{animation:bar 1s ease-in-out infinite}
+.listen.on i:nth-child(2){animation-delay:.15s}.listen.on i:nth-child(3){animation-delay:.3s}.listen.on i:nth-child(4){animation-delay:.45s}
+@keyframes bar{0%,100%{height:4px}50%{height:14px}}
 .thinking{color:var(--helper);font-size:13px;display:none}
 .thinking.on{display:block}
-.ask{border-top:1px solid var(--line);padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px}
-.ask textarea{resize:none;height:62px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel)}
 
-/* final report */
-.overlay{position:fixed;inset:0;background:var(--scrim);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.work{background:var(--paper)}
+.banner{display:none;padding:7px 14px;background:var(--warn-soft);color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
+.banner.on{display:block}
+.editorwrap{flex:1;min-height:220px;position:relative;border-bottom:1px solid var(--line);background:var(--panel)}
+#editor{position:absolute;inset:0}
+#fallback{position:absolute;inset:0;width:100%;height:100%;border:0;resize:none;padding:12px 14px;font-family:var(--code);font-size:14px;line-height:1.55;tab-size:4;background:var(--panel);color:var(--ink);display:none}
+.skeleton{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.actions{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.actions .status{margin-left:auto;color:var(--ink-3);font-size:13px}
+.actions .status.err{color:var(--alert)}
+.tests{height:260px;overflow:auto;background:var(--panel);padding:10px 14px}
+.tests h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:4px 0 6px;font-weight:600}
+.empty{color:var(--ink-3);padding:4px 0}
+.test{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid var(--paper)}
+.mark-pass{color:var(--pass);font-weight:600}.mark-fail,.mark-error,.mark-timeout,.mark-not_run{color:var(--alert);font-weight:600}.mark-ran,.mark-run{color:var(--ink-3)}
+.test .detail{font-family:var(--code);font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.test .t{color:var(--ink-3);font-size:12px;font-variant-numeric:tabular-nums}
+.console{margin-top:8px;font-family:var(--code);font-size:12px;white-space:pre-wrap;background:var(--paper);border-radius:6px;padding:8px 10px;color:var(--ink-2);max-height:140px;overflow:auto}
+.errbox{border-left:3px solid var(--alert);background:var(--alert-soft);padding:8px 12px;font-family:var(--code);font-size:12.5px;color:var(--err-fg);white-space:pre-wrap;margin-bottom:6px}
+.infobox{border-left:3px solid var(--judge);background:var(--judge-soft);padding:8px 12px;font-size:13px;margin-bottom:6px}
+.addtest{display:none;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;gap:6px;flex-direction:column}
+.addtest.on{display:flex}
+.addtest label{font-size:12.5px;color:var(--ink-2)}
+.addtest input{font-family:var(--code);font-size:12.5px;width:100%}
+.inline-err{color:var(--alert);font-size:12.5px;min-height:1em}
+
+.overlay{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;z-index:20;overflow:auto}
 .overlay.on{display:flex}
-.report{background:var(--panel);border-radius:10px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:28px 30px}
-.report .score{display:flex;align-items:baseline;gap:10px}
-.report .score strong{font-size:56px;line-height:1;font-weight:600;letter-spacing:-.03em;color:var(--judge)}
-.report .score span{color:var(--ink-3);font-size:18px}
+.report{background:var(--panel);border-radius:10px;width:min(980px,100%);padding:24px 26px}
+.report .score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.report .score strong{font-size:52px;line-height:1;font-weight:600;letter-spacing:-.03em;color:var(--judge)}
+.report .score span{color:var(--ink-3);font-size:17px}
 .report h3{font-size:14px;margin:22px 0 8px;font-weight:600}
-.rows{display:grid;grid-template-columns:110px 1fr 90px;gap:8px 12px;align-items:center}
+.rows{display:grid;grid-template-columns:110px 1fr 110px;gap:8px 12px;align-items:center}
 .rowbar{height:8px;background:var(--judge-soft);border-radius:4px;overflow:hidden}
 .rowbar i{display:block;height:100%;background:var(--fill)}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .report ul{margin:0;padding-left:18px}
 .report li{margin-bottom:4px}
-.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .tier{border:1px solid var(--line);border-radius:6px;padding:10px}
 .tier b{font-size:20px;font-variant-numeric:tabular-nums}
 .tier div{font-size:12.5px;color:var(--ink-2)}
+.flag{border-radius:6px;padding:8px 12px;margin:8px 0;font-size:13px}
+.flag.warn{background:var(--warn-soft);color:var(--warn)}
+.flag.info{background:var(--judge-soft)}
+.cx{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cx div{border:1px solid var(--line);border-radius:6px;padding:10px}
+.cx b{display:block;font-family:var(--code);font-size:15px}
+.cx small{color:var(--ink-3)}
+.replay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.tl{font-family:var(--code);font-size:12.5px;border-left:2px solid var(--line);padding-left:12px}
+.tl .e{position:relative;padding:3px 0}
+.tl .e::before{content:"";position:absolute;left:-17px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tl .e.good::before{background:var(--pass)}.tl .e.warn::before{background:var(--warn)}.tl .e.phase::before{background:var(--judge)}
+.tl .e.phase{color:var(--judge);font-weight:500}
+.tl .at{color:var(--ink-3);display:inline-block;width:44px}
+.tl .good .lab{color:var(--pass)}.tl .warn .lab{color:var(--warn)}
+.tl .n{font-family:var(--ui);font-size:13px;color:var(--ink-2);margin:2px 0 4px 44px;max-width:56ch}
+.scrub pre{font-family:var(--code);font-size:12px;background:var(--paper);border-radius:6px;padding:10px;max-height:340px;overflow:auto;margin:6px 0 0;counter-reset:ln}
+.scrub input{width:100%}
+.align{font-size:15px;margin:6px 0}
+table.tbl{border-collapse:collapse;width:100%;font-size:12.5px}
+table.tbl td,table.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
 
-.start-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-3);pointer-events:none}
+.gate{position:fixed;inset:0;background:var(--paper);display:none;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:30}
+.gate.on{display:flex}
 
-@media (max-width:1100px){
+@media (max-width:1000px){
   .grid{grid-template-columns:1fr;height:auto}
-  .problem,.helper{border:0;border-bottom:1px solid var(--line)}
-  #editor{height:420px;flex:none}
-  .feed{max-height:360px}
-  .top{height:auto;flex-wrap:wrap;padding:10px 14px}
-  .meter{flex:none;width:100%}
-  .bar{flex:1}
+  .left{border-right:0;border-bottom:1px solid var(--line)}
+  .problem{max-height:none}
+  .editorwrap{height:420px;flex:none}
+  .replay,.cols2{grid-template-columns:1fr}
+  .tiers,.cx{grid-template-columns:1fr 1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="top">
+<div class="gate" id="gate" role="alert">
+  <div><h2>Skipping the coding round: it needs a bigger screen.</h2>
+  <p class="note">Writing code on a phone isn't a fair test. Open this on a laptop or tablet (768 px or wider).</p></div>
+</div>
+
+<header class="top">
   <div class="mark">Live<span>code</span></div>
   <div class="setup" id="setup">
     <select id="problemSel" aria-label="Problem"></select>
@@ -162,298 +184,687 @@ select{height:34px;border:1px solid var(--line);border-radius:6px;background:var
       <option value="intermediate" selected>Intermediate</option>
       <option value="advanced">Advanced</option>
     </select>
-    <button class="btn primary" id="startBtn">Start session</button>
+    <select id="modeSel" aria-label="Round mode" title="Mock rounds let the interviewer comment on your code once if you're stuck">
+      <option value="practice" selected>Practice</option>
+      <option value="mock">Mock interview</option>
+    </select>
+    <button class="btn primary" id="startBtn">Start round</button>
   </div>
-  <span class="clock" id="clock" hidden>00:00</span>
-  <span class="chip" id="levelChip" hidden></span>
+  <div class="round" id="roundInfo" hidden>
+    <span>DSA round · <b id="clock">00:00</b> left</span>
+  </div>
   <button class="btn icon" id="themeBtn" type="button"></button>
-  <div class="meter" aria-label="Score">
-    <div class="meter-total"><span id="total">0</span> <small>/100</small></div>
-    <div class="bar" id="bar"></div>
-  </div>
-</div>
+</header>
 
 <div class="grid">
-  <aside class="col problem" id="problem">
-    <h1>Pick a problem and start</h1>
-    <p class="note">The judge scores you live as you run code. The helper watches how you work and steps in based on your level, which it keeps estimating as you go.</p>
+  <aside class="col left" aria-label="Interviewer">
+    <div class="who"><div><strong>Interviewer</strong> <span class="note" id="levelNote"></span></div><span class="note" id="modeNote"></span></div>
+    <section class="problem" id="problem">
+      <h1>Pick a problem and start</h1>
+      <p class="note">I'll be watching how you work, not just what you submit: your edits, runs and pauses are recorded so you can see your replay at the end. Talk me through your thinking as you go.</p>
+    </section>
+    <div class="feed" id="feed" aria-live="polite"></div>
+    <div class="talk">
+      <div class="thinking" id="thinking">Writing a hint…</div>
+      <div class="talkrow">
+        <button class="btn small" id="micBtn" disabled aria-pressed="false"><span class="listen" id="listen" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="micLabel">Talk</span></button>
+        <input type="text" id="sayText" placeholder="Type instead: say what you're thinking" disabled aria-label="Type what you'd say out loud">
+        <button class="btn small" id="sayBtn" disabled>Say</button>
+      </div>
+      <button class="btn small" id="hintBtn" disabled>I'm stuck: give me a hint</button>
+    </div>
   </aside>
 
   <main class="col work">
-    <div id="editor" style="position:relative"><div class="start-hint">Your editor opens when the session starts.</div></div>
+    <div class="banner" id="banner"></div>
+    <div class="editorwrap">
+      <div class="skeleton" id="skeleton">Your editor opens when the round starts.</div>
+      <div id="editor" aria-label="Code editor"></div>
+      <textarea id="fallback" spellcheck="false" aria-label="Code editor (simple mode)"></textarea>
+    </div>
     <div class="actions">
-      <button class="btn primary" id="runBtn" disabled title="Ctrl/Cmd + Enter">Run examples</button>
-      <button class="btn judge" id="submitBtn" disabled>Submit for judging</button>
-      <span class="status" id="status"></span>
+      <select id="langSel" aria-label="Language" disabled></select>
+      <button class="btn primary" id="runBtn" disabled title="Ctrl/Cmd + Enter">▶ Run</button>
+      <button class="btn small link" id="cancelBtn" hidden>Cancel</button>
+      <button class="btn judge" id="submitBtn" disabled>Submit</button>
+      <span class="status" id="status" role="status"></span>
     </div>
-    <div class="results" id="results"><div class="empty">Run your code to see results for each example.</div></div>
+    <section class="tests" id="tests" aria-label="Tests">
+      <div id="results" aria-live="polite"><div class="empty">Run to see results.</div></div>
+      <div class="addtest" id="addForm">
+        <label for="tArgs">Inputs, as a JSON list with one value per parameter <span id="tSig" class="mono"></span></label>
+        <input type="text" id="tArgs" placeholder='[[1, 2, 3], 5]'>
+        <label for="tExp">Expected output (optional, JSON)</label>
+        <input type="text" id="tExp" placeholder='[1, 2]'>
+        <div class="inline-err" id="tErr" role="alert"></div>
+        <div style="display:flex;gap:8px"><button class="btn small primary" id="tSave">Add test</button><button class="btn small" id="tCancel">Cancel</button></div>
+      </div>
+      <button class="btn small" id="addBtn" disabled>+ add your own test</button>
+    </section>
   </main>
-
-  <aside class="col helper">
-    <header>
-      <h2>Helper</h2>
-      <div class="mode" id="mode">Starts when your session does.</div>
-    </header>
-    <div class="feed" id="feed"></div>
-    <div class="ask">
-      <div class="thinking" id="thinking">Helper is writing a hint…</div>
-      <textarea id="askText" placeholder="Optional: tell the helper where you're stuck" disabled></textarea>
-      <button class="btn helper" id="askBtn" disabled>Ask for a hint</button>
-    </div>
-  </aside>
 </div>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
   <div class="report" id="report"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
 <script>
+"use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = v => typeof v === "string" ? JSON.stringify(v) : JSON.stringify(v);
-const short = (v, n=140) => { const s = fmt(v); return s && s.length > n ? s.slice(0, n) + "…" : s; };
+const J = v => JSON.stringify(v);
+const short = (v, n=140) => { const s = J(v); return s && s.length > n ? s.slice(0, n) + "…" : s; };
+const mmss = ms => { const s = Math.max(0, Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+};
+const API = "/v1/coding";
+const ACTIVE = "lcs:active";
 
-const SEGMENTS = [["correctness","Correctness",50],["efficiency","Efficiency",15],["quality","Quality",15],["process","Process",20]];
-const RUNG_NAMES = {1:"Nudge",2:"Approach",3:"Outline",4:"Code hint"};
-const LEVEL_TEXT = {beginner:"Beginner", intermediate:"Intermediate", advanced:"Advanced"};
+let turn = null;           // {turn_id, token, problem, language, mode, startLocal}
+let editor = null, fallbackMode = false, monacoReady = null;
+let live = false, ws = null, clockTimer = null, localTimer = null, serverTimer = null;
+let runCtl = null, runTicker = null;
 
-let ws, editor, problem, startedAt = 0, clockTimer, debounce, live = false;
-
-/* ---------- theme ---------- */
+/* ------------------------------------------------------------ theme */
 function applyTheme(t){
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("theme", t); } catch {}
-  const next = t === "dark" ? "light" : "dark";
+  store.set("theme", t); try { localStorage.setItem("theme", t); } catch {}
   $("#themeBtn").textContent = t === "dark" ? "☀" : "☾";
-  $("#themeBtn").title = `Switch to ${next} mode`;
-  $("#themeBtn").setAttribute("aria-label", `Switch to ${next} mode`);
-  if (window.monaco) monaco.editor.setTheme(t === "dark" ? "vs-dark" : "vs");
+  $("#themeBtn").setAttribute("aria-label", `Switch to ${t === "dark" ? "light" : "dark"} mode`);
+  if (window.monaco) monaco.editor.setTheme(t === "dark" ? "hc-black" : "hc-light");
 }
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
-/* ---------- score meter ---------- */
-function buildBar(){
-  $("#bar").innerHTML = SEGMENTS.map(([k,label,w]) =>
-    `<div class="seg" id="seg-${k}" style="flex:${w}"><b>${label}</b><i><b>${label}</b></i></div>`).join("");
-}
-function setSeg(k, value, max, projected){
-  const el = $("#seg-"+k); if (!el) return;
-  const pct = Math.max(0, Math.min(100, (value/max)*100));
-  el.querySelector("i").style.width = pct + "%";
-  el.classList.toggle("projected", !!projected);
-  el.title = `${SEGMENTS.find(s=>s[0]===k)[1]}: ${value} / ${max}` + (projected ? " (projected)" : "");
-}
-function setTotal(n){ $("#total").textContent = Math.round(n * 10) / 10; }
-function resetMeter(){ SEGMENTS.forEach(([k,,w]) => setSeg(k,0,w)); setTotal(0); }
-
-/* ---------- problem panel ---------- */
-function md(text){
-  return text.split(/\n\n+/).map(p => "<p>" + esc(p).replace(/`([^`]+)`/g, "<code>$1</code>") + "</p>").join("");
-}
-function renderProblem(p){
-  const ex = p.examples.map(e => `<div class="ex"><span class="k">${esc(p.function_name)}(</span>${esc(e.args.map(a=>short(a,80)).join(", "))}<span class="k">)</span><br><span class="k">→</span> ${esc(short(e.expected))}</div>`).join("");
-  $("#problem").innerHTML = `
-    <h1>${esc(p.title)}</h1>
-    <div class="meta">${esc(p.difficulty)}, about ${p.expected_minutes} minutes</div>
-    <div class="statement">${md(p.statement)}</div>
-    <h2>Examples</h2>${ex}
-    <p class="note">On submit, the judge also runs ${p.hidden_count} hidden edge cases and ${p.stress_count} large inputs with a time limit.</p>`;
+/* ------------------------------------------------------------ http */
+async function api(path, opts = {}){
+  const headers = Object.assign({"Content-Type": "application/json"}, opts.headers || {});
+  if (turn) headers["X-Turn-Token"] = turn.token;
+  const r = await fetch(API + path, Object.assign({}, opts, {headers}));
+  let body = null;
+  try { body = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error((body && body.detail) || `Request failed (${r.status})`); e.status = r.status; throw e; }
+  return body;
 }
 
-/* ---------- results ---------- */
-function renderResults(m){
-  const box = $("#results");
-  if (m.crashed && !m.tests.length){ box.innerHTML = `<div class="errbox">${esc(m.crashed)}</div>`; return; }
-  if (m.load_error && !m.tests.length){
-    box.innerHTML = `<div class="errbox">${esc(m.load_error.type)}${m.load_error.line ? " on line " + m.load_error.line : ""}: ${esc(m.load_error.message)}</div>`;
-    markError(m.load_error.line); return;
-  }
-  let html = m.crashed ? `<div class="errbox">${esc(m.crashed)}</div>` : "";
-  html += m.load_error ? `<div class="errbox">${esc(m.load_error.type)}${m.load_error.line ? " on line " + m.load_error.line : ""}: ${esc(m.load_error.message)}</div>` : "";
-  html += m.tests.map(t => {
-    let detail;
-    if (t.status === "pass") detail = `${esc(t.note)}`;
-    else if (t.status === "error" && t.error) detail = `${esc(t.error.type)}${t.error.line ? " on line "+t.error.line : ""}: ${esc(t.error.message)}`;
-    else if (t.status === "not_run") detail = "Didn't run because the program stopped early.";
-    else if (t.status === "timeout") detail = `Took too long on input ${esc(short(t.args,80))}`;
-    else detail = `Input ${esc(short(t.args,80))}<br>Expected ${esc(short(t.expected))}, got ${esc(short(t.got))}`;
-    const label = {pass:"Pass",fail:"Fail",error:"Error",timeout:"Timeout",not_run:"Not run"}[t.status] || t.status;
-    return `<div class="test"><span class="badge b-${t.status}">${label}</span><div class="detail">${detail}</div><span class="t">${t.time_ms ? t.time_ms.toFixed(1)+" ms" : ""}</span></div>`;
-  }).join("");
-  if (m.stdout) html += `<div class="console">${esc(m.stdout)}</div>`;
-  box.innerHTML = html;
-  const errLine = (m.tests.find(t => t.error && t.error.line) || {}).error;
-  markError(errLine ? errLine.line : null);
-}
-function markError(line){
-  if (!editor) return;
-  const model = editor.getModel();
-  if (!line){ monaco.editor.setModelMarkers(model, "judge", []); return; }
-  monaco.editor.setModelMarkers(model, "judge", [{startLineNumber:line, endLineNumber:line, startColumn:1, endColumn:model.getLineMaxColumn(line), message:"Error here", severity:monaco.MarkerSeverity.Error}]);
-}
-
-/* ---------- helper feed ---------- */
-function ladder(r){ return `<span class="ladder" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=r?"on":""}" style="height:${4+i*3}px"></i>`).join("")}</span>`; }
-function addHint(h){
-  const el = document.createElement("div");
-  el.className = "hint";
-  el.innerHTML = `<div class="why"><span>${ladder(h.rung)}<span class="rung">${esc(h.rung_name)}</span></span><span>${esc(h.trigger_label)}</span></div><div class="body">${esc(h.text)}</div>`;
-  $("#feed").appendChild(el); el.scrollIntoView({behavior:"smooth", block:"end"});
-}
-function addYou(text){
-  const el = document.createElement("div"); el.className = "hint you";
-  el.innerHTML = `<div class="body">${esc(text)}</div>`;
-  $("#feed").appendChild(el);
-}
-function setMode(l){
-  const parts = {
-    beginner: `Steps in after about ${l.proactive_idle}s without progress or 2 failed runs. Can go up to code hints when you ask.`,
-    intermediate: `Steps in after about ${l.proactive_idle}s without progress or 3 failed runs. Goes up to outlines.`,
-    advanced: "Mostly stays quiet. Gives nudges and approaches only, mainly when you ask."
-  };
-  $("#mode").textContent = parts[l.band];
-}
-
-/* ---------- socket ---------- */
-function connect(){
-  return new Promise((resolve, reject) => {
-    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
-    ws.onopen = () => resolve();
-    ws.onerror = () => reject();
-    ws.onclose = () => { if (live) status("Connection lost. Refresh to start again.", true); setControls(false); };
-    ws.onmessage = e => onMessage(JSON.parse(e.data));
+/* ------------------------------------------------------------ editor (FR-7.1, FR-7.2) */
+function loadMonaco(){
+  if (monacoReady) return monacoReady;
+  monacoReady = new Promise(resolve => {
+    const fail = () => resolve(false);
+    const timer = setTimeout(fail, 10000);          // campus wifi: fall back rather than wait forever
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js";
+    s.onerror = () => { clearTimeout(timer); fail(); };
+    s.onload = () => {
+      try {
+        require.config({ paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs" }});
+        require(["vs/editor/editor.main"], () => { clearTimeout(timer); resolve(true); }, fail);
+      } catch { clearTimeout(timer); fail(); }
+    };
+    document.head.appendChild(s);
   });
+  return monacoReady;
 }
-function send(obj){ if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function status(t, err){ const s = $("#status"); s.textContent = t || ""; s.classList.toggle("err", !!err); }
-function setControls(on){ ["#runBtn","#submitBtn","#askBtn","#askText"].forEach(s => $(s).disabled = !on); }
-function setBusy(on){ $("#runBtn").disabled = $("#submitBtn").disabled = on || !live; }
+const langInfo = id => (turn && turn.problem.languages.find(l => l.id === id)) || {id, monaco: id, label: id, executed: false};
 
-function onMessage(m){
-  switch (m.type){
-    case "session":
-      problem = m.problem; startedAt = Date.now(); live = true;
-      renderProblem(problem); mountEditor(problem.starter_code);
-      $("#feed").innerHTML = ""; $("#results").innerHTML = `<div class="empty">Run your code to see results for each example.</div>`;
-      resetMeter(); setControls(true); status(""); $("#thinking").classList.remove("on"); markError(null);
-      $("#startBtn").textContent = "New session";
-      $("#clock").hidden = false; clearInterval(clockTimer);
-      clockTimer = setInterval(() => { const s = Math.floor((Date.now()-startedAt)/1000); $("#clock").textContent = String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }, 1000);
-      break;
-    case "level": {
-      const chip = $("#levelChip"); chip.hidden = false;
-      chip.textContent = `Helper level: ${LEVEL_TEXT[m.band]}`;
-      chip.title = `Live estimate ${Math.round(m.value*100)}/100 (you started as ${LEVEL_TEXT[m.declared]})`;
-      if (m.changed){ chip.classList.remove("flash"); void chip.offsetWidth; chip.classList.add("flash"); }
-      setMode(m); break;
-    }
-    case "analysis":
-      if (m.syntax_error) status(`Line ${m.syntax_error.line}: ${m.syntax_error.message}`, true);
-      else if (!m.has_function && problem) status(`Define ${problem.function_name}() to run the examples.`, true);
-      else status("");
-      break;
-    case "run_status":
-      status(m.state === "judging" ? "Judging all tests…" : "Running examples…"); break;
-    case "run_result":
-      renderResults(m); status(""); setBusy(false); break;
-    case "live_score":
-      setSeg("correctness", m.correctness, 50, true);
-      setSeg("process", m.process, 20, true);
-      setTotal(m.correctness + m.process);
-      break;
-    case "helper_status":
-      $("#thinking").classList.toggle("on", m.state === "thinking");
-      if (m.state === "busy") status("The helper is still writing your last hint.");
-      break;
-    case "hint":
-      $("#thinking").classList.remove("on"); addHint(m); break;
-    case "final_report":
-      live = false; setControls(false); clearInterval(clockTimer); showReport(m.report); break;
-    case "error":
-      status(m.message, true); setBusy(false); break;
+async function mountEditor(code, lang){
+  $("#skeleton").textContent = "Loading editor…";
+  const ok = await loadMonaco();
+  $("#skeleton").style.display = "none";
+  if (!ok){
+    fallbackMode = true;
+    banner("Simple editor mode: the full editor didn't load. Running, tests and autosave still work.");
+    const ta = $("#fallback"); ta.style.display = "block"; ta.value = code; ta.focus();
+    lastValue = code;
+    return;
   }
-}
-
-/* ---------- editor ---------- */
-function mountEditor(code){
-  if (editor){ editor.setValue(code); editor.updateOptions({readOnly:false}); editor.focus(); return; }
-  $("#editor").innerHTML = "";
+  if (editor){ setCode(code); monaco.editor.setModelLanguage(editor.getModel(), langInfo(lang).monaco); editor.updateOptions({readOnly:false}); editor.focus(); lastValue = code; return; }
   editor = monaco.editor.create($("#editor"), {
-    value: code, language: "python", theme: isDark() ? "vs-dark" : "vs", fontFamily: "JetBrains Mono, monospace", fontSize: 14,
-    minimap: {enabled:false}, scrollBeyondLastLine: false, automaticLayout: true,
-    renderLineHighlight: "line", padding: {top: 12}, tabSize: 4
+    value: code, language: langInfo(lang).monaco, theme: isDark() ? "hc-black" : "hc-light",
+    fontFamily: "JetBrains Mono, monospace", fontSize: 14, tabSize: 4, insertSpaces: true,
+    autoIndent: "full", matchBrackets: "always", minimap: {enabled:false}, scrollBeyondLastLine: false, automaticLayout: true,
+    // §8: autocomplete OFF — it would inflate performance and corrupt the trace
+    quickSuggestions: false, suggestOnTriggerCharacters: false, wordBasedSuggestions: "off", parameterHints: {enabled:false},
+    snippetSuggestions: "none", acceptSuggestionOnEnter: "off", inlineSuggest: {enabled:false}, tabCompletion: "off",
+    accessibilitySupport: "on", ariaLabel: "Code editor", padding: {top: 10}, renderLineHighlight: "line",
   });
-  editor.onDidChangeModelContent(() => {
-    clearTimeout(debounce);
-    debounce = setTimeout(() => send({type:"code", code: editor.getValue()}), 1200);
-  });
+  lastValue = code;
+  editor.onDidPaste(e => { pendingPaste = e.range; });
+  editor.onDidChangeModelContent(e => onMonacoChange(e));
+  editor.onDidChangeCursorPosition(e => { cursorLine = e.position.lineNumber; });
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
+  const dom = editor.getDomNode();
+  ["copy","cut"].forEach(ev => dom.addEventListener(ev, () => {
+    const sel = editor.getModel().getValueInRange(editor.getSelection());
+    if (sel) { copied.push(sel); if (copied.length > 20) copied.shift(); }
+  }, true));
   editor.focus();
 }
-function run(){ if (!live || $("#runBtn").disabled) return; clearTimeout(debounce); setBusy(true); send({type:"run", code: editor.getValue()}); }
+function getCode(){ return fallbackMode ? $("#fallback").value : (editor ? editor.getValue() : ""); }
+function setCode(code){
+  suppress = true;
+  if (fallbackMode) $("#fallback").value = code; else if (editor) editor.setValue(code);
+  lastValue = code; suppress = false;
+}
+function markError(line){
+  if (fallbackMode || !editor) return;
+  const model = editor.getModel();
+  monaco.editor.setModelMarkers(model, "judge", line && line <= model.getLineCount() ? [{startLineNumber:line, endLineNumber:line, startColumn:1,
+    endColumn:model.getLineMaxColumn(line), message:"Error here", severity:monaco.MarkerSeverity.Error}] : []);
+}
+function banner(t){ const b = $("#banner"); b.textContent = t || ""; b.classList.toggle("on", !!t); }
 
-/* ---------- report ---------- */
-function showReport(r){
+/* ------------------------------------------------------------ trace capture (FR-7.7, §6.5) */
+let buf = [], seq = 0, lastT = 0, flushTimer = null, lastValue = "", pendingPaste = null, copied = [], suppress = false, cursorLine = 1;
+const nowMs = () => turn ? Date.now() - turn.startLocal : 0;
+function push(ev){
+  ev.t_ms = Math.max(0, Math.round(ev.t_ms ?? nowMs()));
+  ev.buffer_chars = getCode().length;
+  const prev = buf[buf.length - 1];
+  // coalesce: 100 single-char inserts on one line -> one insert with chars=100
+  if (prev && prev.kind === ev.kind && (ev.kind === "insert" || ev.kind === "delete") && ev.line_start === ev.line_end
+      && prev.line_start === prev.line_end && prev.line_start === ev.line_start && ev.t_ms - lastT <= 2000){
+    prev.chars += ev.chars; prev.buffer_chars = ev.buffer_chars;
+  } else { ev.seq = seq++; buf.push(ev); }
+  lastT = ev.t_ms;
+  persistTrace();
+  clearTimeout(flushTimer);
+  if (buf.length >= 200) flush(); else flushTimer = setTimeout(flush, 2000);
+}
+function onMonacoChange(e){
+  if (suppress || !live) return;
+  const kindOverride = e.isUndoing ? "undo" : e.isRedoing ? "redo" : null;
+  for (const ch of e.changes){
+    const startLine = ch.range.startLineNumber, lines = ch.text.split("\n").length - 1;
+    if (pendingPaste && ch.text.length){
+      const size = ch.text.length;
+      push({kind:"paste", line_start:startLine, line_end:startLine + lines, chars:size, paste_size:size,
+            text: size >= 40 ? ch.text.slice(0, 20000) : undefined, copied_in_editor: copied.includes(ch.text)});
+      continue;
+    }
+    if (kindOverride){ push({kind:kindOverride, line_start:startLine, line_end:startLine + lines, chars: Math.max(ch.text.length, ch.rangeLength)}); continue; }
+    if (ch.rangeLength) push({kind:"delete", line_start:startLine, line_end:ch.range.endLineNumber, chars:ch.rangeLength});
+    if (ch.text.length) push({kind:"insert", line_start:startLine, line_end:startLine + lines, chars:ch.text.length});
+  }
+  pendingPaste = null;
+  afterEdit();
+}
+function lineOf(text, idx){ return text.slice(0, idx).split("\n").length; }
+$("#fallback").addEventListener("keydown", e => {
+  if (e.key === "Tab"){ e.preventDefault(); document.execCommand ? document.execCommand("insertText", false, "    ") : null; }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); run(); }
+});
+["copy","cut"].forEach(ev => $("#fallback").addEventListener(ev, () => {
+  const ta = $("#fallback"); const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+  if (sel){ copied.push(sel); if (copied.length > 20) copied.shift(); }
+}));
+$("#fallback").addEventListener("input", e => {
+  if (!live) return;
+  const now = $("#fallback").value, before = lastValue;
+  let a = 0; while (a < now.length && a < before.length && now[a] === before[a]) a++;
+  let b = 0; while (b < now.length - a && b < before.length - a && now[now.length-1-b] === before[before.length-1-b]) b++;
+  const removed = before.length - a - b, inserted = now.slice(a, now.length - b);
+  const line = lineOf(now, a);
+  if (e.inputType === "insertFromPaste" && inserted.length){
+    push({kind:"paste", line_start:line, line_end:line + inserted.split("\n").length - 1, chars:inserted.length, paste_size:inserted.length,
+          text: inserted.length >= 40 ? inserted.slice(0, 20000) : undefined, copied_in_editor: copied.includes(inserted)});
+  } else if (e.inputType === "historyUndo" || e.inputType === "historyRedo"){
+    push({kind: e.inputType === "historyUndo" ? "undo" : "redo", line_start:line, line_end:line, chars:Math.max(removed, inserted.length)});
+  } else {
+    if (removed > 0) push({kind:"delete", line_start:line, line_end:lineOf(before, a + removed), chars:removed});
+    if (inserted.length) push({kind:"insert", line_start:line, line_end:line + inserted.split("\n").length - 1, chars:inserted.length});
+  }
+  cursorLine = line;
+  afterEdit();
+});
+function persistTrace(){ if (turn) store.set(`lcs:trace:${turn.turn_id}`, {buf, seq}); }
+async function flush(){
+  clearTimeout(flushTimer);
+  if (!turn || !buf.length) return;
+  const batch = buf.slice();
+  try {
+    await api(`/${turn.turn_id}/trace`, {method:"POST", body: J({events: batch, emitted: seq})});
+    buf = buf.slice(batch.length); persistTrace();
+  } catch { flushTimer = setTimeout(flush, 5000); }    // keep it buffered; retry
+}
+function beacon(){
+  if (!turn || !navigator.sendBeacon) return;
+  if (buf.length) navigator.sendBeacon(`${API}/${turn.turn_id}/trace?token=${encodeURIComponent(turn.token)}`,
+    new Blob([J({events: buf, emitted: seq, partial: true})], {type: "text/plain"}));
+  saveLocal();
+  navigator.sendBeacon(`${API}/${turn.turn_id}/autosave?token=${encodeURIComponent(turn.token)}`,
+    new Blob([J({source: getCode(), language: $("#langSel").value, t_ms: nowMs()})], {type: "application/json"}));
+}
+addEventListener("pagehide", beacon);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden"){ flush(); saveLocal(); } });
+
+/* ------------------------------------------------------------ autosave (FR-7.14) */
+let codeDebounce = null;
+function afterEdit(){
+  clearTimeout(codeDebounce);
+  codeDebounce = setTimeout(() => sendWs({type:"code", code:getCode(), language:$("#langSel").value}), 1200);
+}
+function saveLocal(){
+  if (!turn || !live) return;
+  store.set(`lcs:code:${turn.turn_id}`, {source:getCode(), language:$("#langSel").value, t_ms:nowMs(), at:Date.now()});
+}
+async function saveServer(){
+  if (!turn || !live) return;
+  try { await api(`/${turn.turn_id}/autosave`, {method:"POST", body: J({source:getCode(), language:$("#langSel").value, t_ms:nowMs()})}); }
+  catch {}   // localStorage still holds it
+}
+
+/* ------------------------------------------------------------ live socket (hints, probes) */
+function connectWs(){
+  if (!turn) return;
+  try { ws && ws.close(); } catch {}
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + `${API}/${turn.turn_id}/live?token=${encodeURIComponent(turn.token)}`);
+  ws.onmessage = e => onPush(JSON.parse(e.data));
+  ws.onclose = () => { if (live) setTimeout(connectWs, 3000); };
+}
+function sendWs(o){ if (ws && ws.readyState === 1) ws.send(J(o)); }
+function onPush(m){
+  switch (m.type){
+    case "hint": $("#thinking").classList.remove("on"); addMsg("hint", m.text, `${m.rung_name} · ${m.trigger_label}`); break;
+    case "probe": addProbe(m); break;
+    case "helper_status": $("#thinking").classList.toggle("on", m.state === "thinking");
+      if (m.state === "busy") status("Still writing your last hint."); break;
+    case "level": $("#levelNote").textContent = `· pitched for ${m.band}`; break;
+    case "analysis": if (m.syntax_error) status(`Line ${m.syntax_error.line}: ${m.syntax_error.message}`, true); else status(""); break;
+  }
+}
+function addMsg(kind, text, why){
+  const el = document.createElement("div");
+  el.className = "msg " + kind;
+  el.innerHTML = (why ? `<div class="why"><span>${esc(why)}</span></div>` : "") + `<div class="body">${esc(text)}</div>`;
+  $("#feed").appendChild(el); el.scrollIntoView({behavior:"smooth", block:"end"});
+  return el;
+}
+function addProbe(p){
+  const el = addMsg("probe", p.text, "Interviewer");
+  if (p.line && editor && !fallbackMode){ editor.revealLineInCenter(p.line); }
+  if (p.actions && p.actions.length){
+    const acts = document.createElement("div"); acts.className = "acts";
+    for (const a of p.actions){
+      const b = document.createElement("button"); b.className = "btn small"; b.textContent = a.label;
+      b.onclick = () => { acts.remove(); probeAction(a); };
+      acts.appendChild(b);
+    }
+    el.appendChild(acts);
+  }
+}
+function probeAction(a){
+  if (a.id === "hint") askHint();
+  else if (a.id === "move_on") submit(true);
+  else if (a.id === "switch_language"){ $("#langSel").value = a.language; changeLanguage(true); }
+  else if (a.id === "talk"){ $("#sayText").focus(); }
+}
+
+/* ------------------------------------------------------------ narration (FR-7.10) */
+let rec = null, listening = false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+async function say(text, source, t_ms, dur_ms){
+  if (!turn || !text.trim()) return;
+  try { await api(`/${turn.turn_id}/narration`, {method:"POST", body: J({t_ms: Math.max(0, Math.round(t_ms ?? nowMs())), text: text.trim(), dur_ms, source})}); }
+  catch {}
+}
+function toggleMic(){
+  if (!SR){ status("Speech isn't available in this browser. Type instead.", true); $("#sayText").focus(); return; }
+  if (listening){ rec && rec.stop(); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = "en-IN";
+  let segStart = nowMs();
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      if (e.results[i].isFinal){
+        const t = e.results[i][0].transcript, end = nowMs();
+        say(t, "speech", segStart, Math.max(400, end - segStart));
+        addMsg("you", t);
+        segStart = end;
+      }
+    }
+  };
+  rec.onspeechstart = () => { segStart = nowMs(); };
+  rec.onend = () => { if (listening && live) { try { rec.start(); } catch {} } else setListening(false); };
+  rec.onerror = ev => { if (ev.error === "not-allowed"){ setListening(false); status("Microphone blocked. Type instead.", true); } };
+  try { rec.start(); setListening(true); } catch {}
+  flush();    // modality switch
+}
+function setListening(on){
+  listening = on; $("#listen").classList.toggle("on", on); $("#micBtn").setAttribute("aria-pressed", String(on));
+  $("#micLabel").textContent = on ? "listening" : "Talk";
+}
+$("#micBtn").onclick = toggleMic;
+$("#sayBtn").onclick = () => { const t = $("#sayText").value; if (!t.trim()) return; addMsg("you", t); say(t, "typed"); $("#sayText").value = ""; };
+$("#sayText").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#sayBtn").click(); } });
+function askHint(){ sendWs({type:"help", code:getCode(), message:""}); }
+$("#hintBtn").onclick = askHint;
+
+/* ------------------------------------------------------------ problem panel */
+function md(text){ return text.split(/\n\n+/).map(p => "<p>" + esc(p).replace(/`([^`]+)`/g, "<code>$1</code>") + "</p>").join(""); }
+function renderProblem(p){
+  const ex = p.examples.map(e => `<div class="ex"><span class="k">(</span>${esc(e.args.map(a => short(a, 80)).join(", "))}<span class="k">)</span> <span class="k">→</span> ${esc(short(e.expected))}</div>`).join("");
+  $("#problem").innerHTML = `<h1>${esc(p.title)}</h1><div class="meta">${esc(p.difficulty)} · about ${p.expected_minutes} minutes</div>
+    <div class="statement">${md(p.statement)}</div><div class="constraints">${esc(p.constraints_text)}</div>${ex}
+    <p class="note">These ${p.examples.length} run every time. Submitting also runs hidden cases, which you'll see in your report.</p>`;
+  $("#tSig").textContent = "(" + p.params.map(x => `${x.name}: ${x.type}`).join(", ") + ")";
+}
+function fillLanguages(p, current){
+  $("#langSel").innerHTML = p.languages.map(l => `<option value="${esc(l.id)}">${esc(l.label)}${l.runnable ? "" : " (read, not run)"}</option>`).join("");
+  $("#langSel").value = current;
+}
+
+/* ------------------------------------------------------------ run (§6.4) */
+function status(t, err){ const s = $("#status"); s.textContent = t || ""; s.classList.toggle("err", !!err); }
+function setControls(on){
+  ["#runBtn","#submitBtn","#addBtn","#langSel","#micBtn","#sayText","#sayBtn","#hintBtn"].forEach(s => $(s).disabled = !on);
+}
+function testRow(t){
+  const mark = {pass:"✓", fail:"✗", error:"✗", timeout:"⏱", not_run:"–", ran:"•"}[t.status] || "•";
+  let detail;
+  const call = t.args ? esc(short(t.args, 90)) : "";
+  if (t.status === "pass") detail = `${call} → ${esc(short(t.got))}`;
+  else if (t.status === "error" && t.error) detail = `${call}<br>${esc(t.error.type)}${t.error.line ? " on line " + t.error.line : ""}: ${esc(t.error.message)}`;
+  else if (t.status === "timeout") detail = `${call}<br>didn't finish within ${t.limit_ms ? (t.limit_ms/1000).toFixed(1) + " s" : "the time limit"}`;
+  else if (t.status === "not_run") detail = `${call}<br>didn't run: the program stopped early`;
+  else if (t.status === "ran") detail = `${call} → ${esc(short(t.got))} <span class="note">(no expected value given)</span>`;
+  else detail = `${call}<br>expected ${esc(short(t.expected))}, got ${esc(short(t.got))}`;
+  const ms = t.time_ms == null || t.status === "not_run" ? "" : (+t.time_ms < 0.1 ? "<0.1 ms" : (+t.time_ms).toFixed(1) + " ms");
+  return `<div class="test"><span class="mark-${t.status}" aria-label="${t.status}">${mark}</span><div class="detail">${detail}</div><span class="t">${ms}</span></div>`;
+}
+let streamed = [];
+function renderStreaming(){
+  const vis = streamed.filter(t => t.tier === "visible"), own = streamed.filter(t => t.tier === "student");
+  $("#results").innerHTML = `<h3>Tests</h3>${vis.map(testRow).join("") || '<div class="empty">Running…</div>'}` +
+    (own.length ? `<h3>Your tests</h3>${own.map(testRow).join("")}` : "");
+}
+function renderRun(r){
+  const box = $("#results");
+  if (r.cancelled) return;
+  if (r.execution_unavailable){ box.innerHTML = `<div class="infobox">${esc(r.message || "Can't run right now. I'll read your code instead.")}</div>`; return; }
+  let html = "";
+  if (!r.compiled){
+    const ce = r.compile_error || {};
+    html += `<div class="errbox">${esc(ce.type === "SignatureMismatch" ? "Signature mismatch" : "Compile error")}${ce.line ? " on line " + ce.line : ""}: ${esc(ce.message)}\nNo penalty: fix it and run again.</div>`;
+    if (ce.detail) html += `<details><summary class="note">Full compiler output</summary><div class="console">${esc(ce.detail)}</div></details>`;
+    box.innerHTML = html; markError(ce.line); return;
+  }
+  if (r.crashed) html += `<div class="errbox">${esc(r.crashed)}</div>`;
+  if (r.load_error) html += `<div class="errbox">${esc(r.load_error.type)}${r.load_error.line ? " on line " + r.load_error.line : ""}: ${esc(r.load_error.message)}</div>`;
+  const vis = r.results.filter(t => t.tier === "visible"), own = r.results.filter(t => t.tier === "student");
+  html += `<h3>Tests · ${r.passed} of ${r.total} passed</h3>` + vis.map(testRow).join("");
+  if (own.length) html += `<h3>Your tests</h3>` + own.map(testRow).join("");
+  if (r.stdout) html += `<div class="console">${esc(r.stdout)}${r.stdout_truncated ? "\n… output truncated at 64 KB" : ""}</div>`;
+  box.innerHTML = html;
+  const err = r.load_error || (r.results.find(t => t.error && t.error.line) || {}).error;
+  markError(err ? err.line : null);
+}
+async function run(){
+  if (!live || !turn) return;
+  if (runCtl) runCtl.abort();                 // EC-7.15: the server cancels the earlier run too
+  const ctl = runCtl = new AbortController();
+  push({kind:"run", line_start:cursorLine, line_end:cursorLine, chars:0});
+  flush(); saveServer();
+  const started = Date.now(); streamed = [];
+  $("#runBtn").textContent = "Running…"; $("#cancelBtn").hidden = true;
+  clearInterval(runTicker);
+  runTicker = setInterval(() => { const s = Math.floor((Date.now() - started)/1000);
+    $("#runBtn").textContent = `Running… (${s}s)`; if (s >= 8) $("#cancelBtn").hidden = false; }, 500);
+  try {
+    const r = await fetch(`${API}/${turn.turn_id}/run`, {method:"POST", signal: ctl.signal,
+      headers: {"Content-Type":"application/json", "Accept":"application/x-ndjson", "X-Turn-Token": turn.token},
+      body: J({language: $("#langSel").value, source: getCode()})});
+    if (!r.ok){ let d = {}; try { d = await r.json(); } catch {} throw new Error(d.detail || "Run failed"); }
+    const reader = r.body.getReader(), dec = new TextDecoder(); let pending = "";
+    while (true){
+      const {value, done} = await reader.read(); if (done) break;
+      pending += dec.decode(value, {stream:true});
+      let i; while ((i = pending.indexOf("\n")) >= 0){
+        const line = pending.slice(0, i); pending = pending.slice(i + 1);
+        if (!line.trim()) continue;
+        const m = JSON.parse(line);
+        if (m.type === "status") status(m.ahead ? `running · ${m.ahead} ahead of you` : "");
+        else if (m.type === "test"){ streamed.push(m); renderStreaming(); }
+        else if (m.type === "result"){ renderRun(m.result); status(""); }
+        else if (m.type === "error") status(m.message, true);
+      }
+    }
+  } catch (e){
+    if (e.name !== "AbortError") status("Couldn't run. Trying again usually works.", true);
+  } finally {
+    if (runCtl === ctl){ runCtl = null; clearInterval(runTicker); $("#runBtn").textContent = "▶ Run"; $("#cancelBtn").hidden = true; }
+  }
+}
+$("#runBtn").onclick = run;
+$("#cancelBtn").onclick = () => { if (runCtl) runCtl.abort(); status("Run cancelled."); };
+
+/* ------------------------------------------------------------ own tests (FR-7.6) */
+$("#addBtn").onclick = () => { $("#addForm").classList.add("on"); $("#tErr").textContent = ""; $("#tArgs").focus(); };
+$("#tCancel").onclick = () => $("#addForm").classList.remove("on");
+$("#tSave").onclick = async () => {
+  let args, expected = null, has = false;
+  try { args = JSON.parse($("#tArgs").value); } catch { $("#tErr").textContent = "Inputs aren't valid JSON. Example: [[1, 2, 3], 5]"; return; }
+  if ($("#tExp").value.trim()){ try { expected = JSON.parse($("#tExp").value); has = true; } catch { $("#tErr").textContent = "Expected output isn't valid JSON."; return; } }
+  try {
+    await api(`/${turn.turn_id}/tests`, {method:"POST", body: J({args, expected, has_expected: has})});
+    push({kind:"test_add", line_start:cursorLine, line_end:cursorLine, chars:0});
+    $("#addForm").classList.remove("on"); $("#tArgs").value = ""; $("#tExp").value = "";
+    status("Test added. It runs with the others on every run.");
+  } catch (e){ $("#tErr").textContent = e.message; }
+};
+
+/* ------------------------------------------------------------ language */
+async function changeLanguage(keep){
+  const lang = $("#langSel").value;
+  try {
+    const r = await api(`/${turn.turn_id}/language`, {method:"POST", body: J({language: lang})});
+    const untouched = getCode().trim() === (turn.lastStub || "").trim();
+    if (!keep && (untouched || confirm(`Replace your code with the ${langInfo(lang).label} starter? Cancel keeps your code.`))){
+      setCode(r.starter_code); turn.lastStub = r.starter_code;
+    }
+    if (editor && !fallbackMode) monaco.editor.setModelLanguage(editor.getModel(), langInfo(lang).monaco);
+    turn.language = lang; saveLocal();
+    if (!r.executed) addMsg("probe", `I can't run ${langInfo(lang).label} here, so I'll read your code instead.`, "Interviewer");
+  } catch (e){ status(e.message, true); }
+}
+$("#langSel").onchange = () => changeLanguage(false);
+
+/* ------------------------------------------------------------ round lifecycle */
+function startClock(){
+  clearInterval(clockTimer);
+  const total = turn.problem.expected_minutes * 60000;
+  const tick = () => {
+    const left = total - nowMs();
+    $("#clock").textContent = mmss(left);
+    if (left <= 0 && live){ clearInterval(clockTimer); addMsg("probe", "That's time. Let's look at what you've got.", "Interviewer"); submit(false, true); }
+  };
+  tick(); clockTimer = setInterval(tick, 1000);
+}
+async function begin(t, code, restored){
+  turn = t; live = true;
+  store.set(ACTIVE, {turn_id: t.turn_id, token: t.token, problem_id: t.problem.id, startLocal: t.startLocal});
+  renderProblem(t.problem); fillLanguages(t.problem, t.language);
+  $("#modeNote").textContent = t.mode === "mock" ? "Mock interview" : "Practice";
+  $("#feed").innerHTML = "";
+  if (!restored){
+    addMsg("probe", "Talk me through your approach before you code.", "Interviewer");
+    if (!t.executed) addMsg("probe", `I can't run ${langInfo(t.language).label} here, so I'll read your code instead.`, "Interviewer");
+  } else addMsg("probe", "Welcome back. Your code is restored exactly as you left it.", "Interviewer");
+  turn.lastStub = t.problem.starter_code;
+  await mountEditor(code, t.language);
+  $("#results").innerHTML = `<div class="empty">Run to see results.</div>`;
+  setControls(true); $("#roundInfo").hidden = false; $("#startBtn").textContent = "New round";
+  const saved = store.get(`lcs:trace:${t.turn_id}`);
+  buf = (saved && saved.buf) || []; seq = (saved && saved.seq) || 0;
+  if (buf.length) flush();
+  clearInterval(localTimer); clearInterval(serverTimer);
+  localTimer = setInterval(saveLocal, 2000);       // §6.1: localStorage every 2 s
+  serverTimer = setInterval(saveServer, 10000);    // ... and the server every 10 s
+  connectWs(); startClock();
+}
+async function start(){
+  if (innerWidth < 768) return gate();
+  if (live && !confirm("Start a new round? This one will end without a score.")) return;
+  live = false;
+  status("Starting…");
+  loadMonaco();
+  try {
+    const r = await api("/turns", {method:"POST", body: J({question_id: $("#problemSel").value, language: "python",
+      level: $("#levelSel").value, mode: $("#modeSel").value})});
+    r.startLocal = Date.now();
+    status("");
+    await begin(r, r.problem.starter_code, false);
+  } catch (e){ status("Can't reach the server. Is the backend running?", true); }
+}
+async function resume(){
+  const a = store.get(ACTIVE); if (!a) return false;
+  const local = store.get(`lcs:code:${a.turn_id}`);
+  turn = {turn_id: a.turn_id, token: a.token};
+  try {
+    const st = await api(`/${a.turn_id}`);
+    if (st.submitted){ store.del(ACTIVE); turn = null; return false; }
+    const p = await fetch(`${API}/problems/${encodeURIComponent(st.problem_id)}?language=${encodeURIComponent(st.language)}`).then(r => r.json());
+    // EC-7.9: newest copy wins — localStorage (every 2 s) or the server autosave (every 10 s)
+    const server = st.autosave;
+    let code = st.source, lang = st.language;
+    if (local && (!server || local.at / 1000 >= server.saved_at)){ code = local.source; lang = local.language || lang; }
+    const t = {turn_id: a.turn_id, token: a.token, problem: p, language: lang, mode: st.mode,
+               startLocal: Date.now() - st.elapsed_ms, executed: (p.languages.find(l => l.id === lang) || {}).runnable};
+    await begin(t, code, true);
+    if (code !== st.source) saveServer();
+    return true;
+  } catch (e){
+    turn = null;
+    if (local && local.source){
+      // the server lost the round (restart without Redis): keep the code, start a fresh round with it
+      status("The server lost your round, but your code was saved in this browser. Starting a fresh round with it.");
+      $("#problemSel").value = a.problem_id;
+      store.del(ACTIVE);
+      try {
+        const r = await api("/turns", {method:"POST", body: J({question_id: a.problem_id, language: local.language || "python"})});
+        r.startLocal = Date.now();
+        await begin(r, local.source, true);
+        return true;
+      } catch {}
+    }
+    store.del(ACTIVE);
+    return false;
+  }
+}
+async function submit(gaveUp, timeUp){
+  if (!live || !turn) return;
+  if (!gaveUp && !timeUp && !confirm("Submit your solution? Hidden tests run now and the round ends.")) return;
+  await flush(); await saveServer();
+  status("Judging…"); $("#submitBtn").disabled = true;
+  try {
+    const r = await api(`/${turn.turn_id}/submit`, {method:"POST", body: J({language: $("#langSel").value, source: getCode(), gave_up: !!(gaveUp || timeUp)})});
+    if (r.status === "compile_error"){
+      const ce = r.compile_error || {};
+      $("#results").innerHTML = `<div class="errbox">That didn't compile${ce.line ? " (line " + ce.line + ")" : ""}: ${esc(ce.message)}\nFree retry: fix it and submit again.</div>`;
+      markError(ce.line); status(""); $("#submitBtn").disabled = false; return;
+    }
+    live = false; setControls(false); clearInterval(clockTimer); clearInterval(localTimer); clearInterval(serverTimer);
+    if (listening) rec && rec.stop();
+    store.del(ACTIVE); store.del(`lcs:code:${turn.turn_id}`); store.del(`lcs:trace:${turn.turn_id}`);
+    if (editor && !fallbackMode) editor.updateOptions({readOnly:true});
+    status("");
+    let rp = null, cx = null;
+    try { [rp, cx] = await Promise.all([api(`/${turn.turn_id}/replay`), api(`/${turn.turn_id}/complexity`)]); } catch {}
+    if (cx) r.report.complexity_estimate = cx;
+    showReport(r.report, rp);
+  } catch (e){ status(e.message || "Submit failed. Try again.", true); $("#submitBtn").disabled = false; }
+}
+$("#submitBtn").onclick = () => submit(false);
+
+/* ------------------------------------------------------------ report + replay (FR-7.15) */
+const SEG = [["correctness","Correctness",50],["efficiency","Efficiency",15],["quality","Quality",15],["process","Process",20]];
+function complexityCard(c){
+  if (!c) return "";
+  const emp = c.empirical ? `${esc(c.empirical)}<small> R² ${(+c.empirical_r2).toFixed(2)}</small>` : `—<small> ${esc(c.empirical_state === "inconclusive" ? "couldn't measure reliably" : c.empirical_reason || "not measured")}</small>`;
+  const agree = {agree:"matches what you said", student_optimistic:"you said faster than it runs", student_pessimistic:"it's faster than you said", unknown:"you didn't state one"}[c.agreement];
+  return `<h3>Complexity</h3><div class="cx">
+    <div><small>From reading the code</small><b>${esc(c.static || "—")}</b><small>a hypothesis · confidence ${Math.round((c.static_confidence||0)*100)}%</small></div>
+    <div><small>Measured by scaling n</small><b>${emp}</b></div>
+    <div><small>You said</small><b>${esc(c.stated || "—")}</b></div>
+    <div><small>Agreement</small><b style="font-family:var(--ui);font-size:14px">${esc(agree)}</b></div></div>
+    ${c.static_reasons && c.static_reasons.length ? `<p class="note">${c.static_reasons.map(esc).join(" · ")}</p>` : ""}`;
+}
+function replayView(rp){
+  if (!rp) return "";
+  const tl = rp.timeline.map(e => `<div class="e ${e.tone}"><span class="at">${esc(e.at)}</span><span class="lab">${esc(e.label)}</span>${e.note ? `<div class="n">${esc(e.note)}</div>` : ""}</div>`).join("");
+  const al = rp.alignment;
+  const snaps = rp.snapshots || [];
+  const table = `<table class="tbl"><thead><tr><th>Time</th><th>What happened</th><th>Note</th></tr></thead><tbody>${rp.timeline.map(e => `<tr><td>${esc(e.at)}</td><td>${esc(e.label)}</td><td>${esc(e.note)}</td></tr>`).join("")}</tbody></table>`;
+  const mins = Math.max(1, Math.round(rp.end_ms/60000));
+  return `<h3>Your ${mins} minute${mins === 1 ? "" : "s"}, replayed${rp.partial ? " (partial: some events didn't reach the server)" : ""}</h3>
+  <div class="replay"><div class="tl" aria-hidden="true">${tl}</div>
+    <div class="scrub"><label for="scrub" class="note">Scrub through your code (${snaps.length} snapshots)</label>
+      <input type="range" id="scrub" min="0" max="${Math.max(0, snaps.length - 1)}" value="${Math.max(0, snaps.length - 1)}">
+      <div class="note" id="scrubAt"></div><pre id="scrubCode"></pre></div></div>
+  <p class="align"><b>What you said vs what you did: ${Math.round(al.alignment_ratio*100)}% aligned</b></p>
+  <p class="note">${esc(rp.alignment_coaching)} (A coaching observation, not part of your score.)</p>
+  <p class="note">Read time ${rp.read_time_ms != null ? Math.round(rp.read_time_ms/1000) + "s" : "—"} · first run ${rp.first_run_at_ms != null ? mmss(rp.first_run_at_ms) : "—"} · approach changes ${rp.approach_changes} · churn ${rp.thrash_score}</p>
+  <details><summary>Timeline as a table</summary>${table}</details>`;
+}
+function showReport(r, rp){
   if (!r) return;
-  SEGMENTS.forEach(([k,,w]) => setSeg(k, r.breakdown[k], w, false)); setTotal(r.total);
-  editor && editor.updateOptions({readOnly:true});
-  const rows = SEGMENTS.map(([k,label,w]) => `<div>${label}</div><div class="rowbar"><i style="width:${(r.breakdown[k]/w)*100}%"></i></div><div class="mono">${r.breakdown[k]} / ${w}</div>`).join("");
+  const rows = SEG.map(([k,label,w]) => { const v = r.breakdown[k];
+    return `<div>${label}</div><div class="rowbar"><i style="width:${v == null ? 0 : (v/w)*100}%"></i></div><div class="mono">${v == null ? "not scored" : v + " / " + w}</div>`; }).join("");
   const tier = (key, label) => { const t = r.tiers[key]; return `<div class="tier"><b>${t.passed}/${t.total}</b><div>${label}</div></div>`; };
-  const fails = ["hidden","stress"].flatMap(k => r.tiers[k].cases.filter(c => c.status !== "pass").map(c => `<li>${esc(c.note)}: ${esc(c.status === "timeout" ? "too slow" : c.status)}</li>`)).join("");
-  const mins = Math.floor(r.time_seconds/60), secs = r.time_seconds%60;
-  const hints = r.hints_used.length ? r.hints_used.map(h => RUNG_NAMES[h.rung]).join(", ") : "none";
+  const fails = ["hidden","stress"].flatMap(k => r.tiers[k].cases.filter(c => c.status !== "pass").map(c =>
+    `<li>${esc(c.note)}: ${esc(c.status === "timeout" ? "too slow" : c.status)}${c.error ? " (" + esc(c.error.type) + (c.error.line ? " line " + c.error.line : "") + ")" : ""}</li>`)).join("");
+  const adv = r.tiers.adversarial.cases.map(c => `<li><b>${esc(c.note)}</b>: input ${esc(short(c.args, 80))}, expected ${esc(short(c.expected))}, ${c.status === "pass" ? "you passed ✓" : "you returned " + esc(short(c.got))}</li>`).join("");
+  const flags = [
+    r.execution_unavailable && `<div class="flag warn">Your code couldn't be run (${esc(r.unavailable_reason === "language_not_executed" ? "this language isn't executed" : "sandbox unavailable")}), so it was scored by reading.${r.breakdown.correctness == null ? " Correctness and efficiency aren't scored." : ""}</div>`,
+    r.no_attempt && `<div class="flag warn">No attempt was submitted. Next time, talk through the approach out loud even if the code isn't there: that counts for a lot.</div>`,
+    r.recalibration_flag && `<div class="flag info">A large test timed out even though your approach is optimal. That's our time limit, not you: it's flagged for re-calibration and didn't cost you points.</div>`,
+    r.approach_credit && `<div class="flag info">You gave up, but you described a sound approach: ${r.approach_credit} points of partial credit.</div>`,
+  ].filter(Boolean).join("");
+  const hints = r.hints_used.length ? r.hints_used.length + " used" : "none";
   $("#report").innerHTML = `
-    <div class="score"><strong id="reportTitle">${r.total}</strong><span>out of 100</span></div>
-    <p>${esc(r.summary)}</p>
+    <div class="score"><strong id="reportTitle">${r.total}</strong><span>out of ${r.max}${r.max < 100 ? " measured" : ""}</span></div>
+    <p>${esc(r.summary)}</p>${flags}
     <h3>Breakdown</h3><div class="rows">${rows}</div>
-    <h3>Tests</h3><div class="tiers">${tier("visible","Examples")}${tier("hidden","Edge cases")}${tier("stress","Large inputs")}</div>
+    <h3>Tests</h3><div class="tiers">${tier("visible","Sanity tests")}${tier("hidden","Hidden cases")}${tier("stress","Large inputs")}${tier("adversarial","Adversarial")}</div>
     ${fails ? `<h3>What failed</h3><ul>${fails}</ul>` : ""}
-    <div class="cols2">
-      <div><h3>Strengths</h3><ul>${(r.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join("") || "<li>None noted</li>"}</ul></div>
-      <div><h3>To improve</h3><ul>${(r.improvements||[]).map(s=>`<li>${esc(s)}</li>`).join("") || "<li>None noted</li>"}</ul></div>
-    </div>
-    <h3>Session</h3>
-    <p class="note">Complexity: ${esc(r.complexity)} (target ${esc(r.optimal_complexity)}). Time: ${mins}m ${secs}s. Runs: ${r.runs}. Hints: ${esc(hints)}. Helper level: started ${LEVEL_TEXT[r.declared_level]}, ended ${LEVEL_TEXT[r.final_level]}.${r.sandbox_error ? " Sandbox note: " + esc(r.sandbox_error) : ""}</p>
-    <div style="display:flex;gap:8px;margin-top:18px"><button class="btn primary" id="againBtn">Start a new session</button><button class="btn" id="closeBtn">Review my code</button></div>`;
+    ${adv ? `<h3>The adversarial case</h3><ul>${adv}</ul>` : ""}
+    ${complexityCard(r.complexity_estimate)}
+    ${replayView(rp)}
+    <div class="cols2"><div><h3>Strengths</h3><ul>${(r.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join("") || "<li>None noted</li>"}</ul></div>
+      <div><h3>To improve</h3><ul>${(r.improvements||[]).map(s=>`<li>${esc(s)}</li>`).join("") || "<li>None noted</li>"}</ul></div></div>
+    <p class="note">Runs ${r.runs} (${r.compile_errors} compile errors, not scored) · hints ${hints} · ${Math.floor(r.time_seconds/60)}m ${r.time_seconds%60}s · ${esc(r.language)}</p>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" id="againBtn">Start a new round</button><button class="btn" id="closeBtn">Close</button></div>`;
   $("#overlay").classList.add("on");
+  if (rp && rp.snapshots && rp.snapshots.length){
+    const show = i => { const s = rp.snapshots[i]; $("#scrubAt").textContent = `at ${mmss(s.t_ms)} · ${s.language}`;
+      $("#scrubCode").textContent = s.source.split("\n").map((l, n) => String(n+1).padStart(3) + "  " + l).join("\n"); };
+    $("#scrub").oninput = e => show(+e.target.value); show(rp.snapshots.length - 1);
+  }
   $("#againBtn").onclick = () => { $("#overlay").classList.remove("on"); start(); };
   $("#closeBtn").onclick = () => $("#overlay").classList.remove("on");
   $("#againBtn").focus();
 }
 
-/* ---------- wiring ---------- */
-async function start(){
-  status("Loading editor…");
-  await monacoLoaded;
-  status("");
-  try { if (!ws || ws.readyState !== 1) await connect(); }
-  catch { status("Can't reach the server. Is the backend running?", true); return; }
-  send({type:"start", problem_id: $("#problemSel").value, level: $("#levelSel").value});
-}
+/* ------------------------------------------------------------ wiring */
+function gate(){ $("#gate").classList.add("on"); }
 $("#startBtn").onclick = start;
-$("#runBtn").onclick = run;
-$("#submitBtn").onclick = () => { if (confirm("Submit for final judging? You won't be able to edit after this.")) { clearTimeout(debounce); setBusy(true); send({type:"submit", code: editor.getValue()}); } };
-$("#askBtn").onclick = () => {
-  const msg = $("#askText").value.trim();
-  if (msg) addYou(msg);
-  $("#askText").value = "";
-  send({type:"help", code: editor.getValue(), message: msg});
-};
-$("#askText").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#askBtn").click(); } });
+$("#themeBtn").onclick = () => applyTheme(isDark() ? "light" : "dark");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") $("#overlay").classList.remove("on");
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); run(); }   // works outside the editor too
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.defaultPrevented && document.activeElement !== $("#fallback")){ e.preventDefault(); run(); }
 });
-
-$("#themeBtn").onclick = () => applyTheme(isDark() ? "light" : "dark");
 applyTheme(isDark() ? "dark" : "light");
-buildBar();
-fetch("/api/problems").then(r => r.json()).then(ps => {
+if (innerWidth < 768) gate();
+// §10: if the sandbox can't run code, say so before the round starts, not after the first run
+fetch("/api/health").then(r => r.json()).then(h => {
+  if (h.executes && !Object.values(h.executes).some(Boolean)) banner("Can't run code right now. I'll read your code instead, and the report will say so.");
+}).catch(() => {});     // §8: coding rounds are excluded on small screens
+fetch(`${API}/problems`).then(r => r.json()).then(async ps => {
   $("#problemSel").innerHTML = ps.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.difficulty)})</option>`).join("");
-});
-require.config({ paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs" }});
-const monacoLoaded = new Promise(res => require(["vs/editor/editor.main"], res));
+  if (!(await resume())) (window.requestIdleCallback || setTimeout)(() => loadMonaco());   // warm the editor before the question
+}).catch(() => status("Can't reach the server. Is the backend running?", true));
 </script>
 </body>
 </html>

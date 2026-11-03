@@ -1,194 +1,206 @@
-# Livecode: live coding simulator with an auto judge and an adaptive helper
+# M07 · Live coding surface & auto-judge
 
-A coder picks a problem and a starting level, then codes in a browser editor. Everything is
-streamed over a WebSocket, and two agents react to what they do:
+A real editor, a real runtime, and an interviewer who is watching you type. The student writes
+code while talking; we run it against hidden tests in a sandbox, estimate its complexity two
+ways, and record the **coding trace**: when they paused, when they thrashed, when the approach
+changed, and whether what they said matched what they did. The report ends with a replay of
+the round.
 
-- **The judge** runs the visible examples on every run, shows a live projected score, and on
-  submit runs hidden edge cases and large stress inputs, then scores out of 100.
-- **The helper** watches for signs of being stuck (idle, repeated failures, repeated errors,
-  slow approach) and steps in with hints sized to the coder's level. That level is
-  re-estimated live from how they work, so the helper backs off or leans in as the session goes.
+The spec is `plan_in_depth/M07_Live_Coding.md` on the `todo` branch, and its running status
+is `M07_Live_Coding_TODO.md` next to it.
 
-Works fully offline. With an `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, hints are written by the model and code quality
-is reviewed by Claude; without one, the helper uses each problem's built-in hint ladder and the
-judge uses a heuristic quality score.
+Works fully offline. With an `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, hints are written by
+a model and the code is reviewed by one; without a key, every path has a rule-based fallback.
 
 ## Contents
 
 - [Run it](#run-it)
+- [What's in a round](#whats-in-a-round)
+- [API](#api)
+- [Sandbox](#sandbox)
 - [Configuration](#configuration)
 - [Project layout](#project-layout)
-- [How it works](#how-it-works)
+- [Tests and scripts](#tests-and-scripts)
 - [Adding problems](#adding-problems)
-- [Sandbox and security](#sandbox-and-security)
-- [WebSocket protocol](#websocket-protocol)
-- [Tests](#tests)
-- [Limits of this MVP](#limits-of-this-mvp)
+- [Known limits](#known-limits)
 
 ## Run it
 
-Requires Python 3.12+ (or Docker). No frontend build step.
-
-**Docker (recommended: submitted code runs inside the locked-down container)**
+Requires Python 3.12+ and Docker (for the sandbox). No frontend build step.
 
 ```bash
-cp .env.example .env          # optionally add OPENROUTER_API_KEY or ANTHROPIC_API_KEY
-docker compose up --build
-# open http://localhost:8000
-```
-
-**Local dev**
-
-```bash
+docker build -t lcs-sandbox:1 sandbox          # once: Python, Node, g++, JDK in one image (~1 GB)
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env    # optional: add a key; .env is read at startup
-uvicorn app.main:app --reload
-# open http://localhost:8000
+cp ../.env.example ../.env                       # optional: add a model key
+uvicorn app.main:app                             # open http://localhost:8000
 ```
 
-Pick a problem and a starting level, press **Start session**, and code. `Ctrl/Cmd + Enter`
-runs the examples.
+With the image present, `SANDBOX=auto` (the default) runs all four languages in one-shot
+containers. Without it, the app falls back to a local subprocess runner that only runs Python,
+and other languages are scored by reading.
+
+`docker compose up --build` still works, but the app container has no Docker socket, so it
+uses the Python-only local runner (or Judge0, if you point `JUDGE0_URL` at one).
+
+## What's in a round
+
+- **Editor.** Monaco with Python, Java, C++ and JavaScript (lazy-loaded, autocomplete off,
+  `Ctrl/Cmd+Enter` runs). If Monaco doesn't load, a plain textarea keeps run, tests and
+  autosave working. Go, Rust, TypeScript and C# can be written but not run: the student is told
+  up front, and the code is scored by reading.
+- **Tests.** 3 visible sanity tests run on every Run and stream back one at a time. Submit
+  runs the hidden suite: edge cases, large stress inputs with calibrated per-language time
+  limits, and one adversarial case per problem that's revealed only in the report. Students
+  can add their own tests (validated inline). A test that catches a bug in their own code
+  counts in their favour.
+- **Compile errors are free.** They never count as failed runs, and a submit that doesn't
+  compile is a free retry.
+- **Interviewer.** The left panel is always visible. Probes reference the live buffer:
+  "walk me through line 7" after an external paste, "what makes the loop on line 4 stop?"
+  after a timeout, "you said O(n), but this ran 4× slower when I doubled the input" when the
+  stated and measured complexity disagree. The hint helper from the original app is still
+  there, sized to the student's live skill estimate.
+- **Narration.** The browser's speech recognition (or the "type instead" box) sends
+  timestamped utterances, aligned against the edit timeline in 15-second windows.
+- **Trace.** Edits are coalesced in the browser, flushed every 2 s or 200 events, on every
+  run and when the tab is hidden, with `sendBeacon` on unload. Code is saved to
+  `localStorage` every 2 s and to the server every 10 s, so a reload or disconnect restores it.
+- **Report and replay.** The score out of 100 (correctness 50, efficiency 15, quality 15,
+  process 20), all four test tiers, complexity three ways (static from the AST, empirical from
+  scaled runs, what the student said), and the replay: phases ("brute force: nested loops" →
+  "hash map approach"), approach changes, silent stretches, how much of what they said matched
+  what they did, and a scrubber through the code snapshots.
+
+No score, complexity or hidden result is shown during the round (§2.3). Coding rounds are
+skipped on screens narrower than 768 px.
+
+## API
+
+All under `/v1/coding`. Every route with a `{turn_id}` needs that turn's token, as the
+`X-Turn-Token` header or `?token=` (for `sendBeacon` and the WebSocket). The check is a
+router-level dependency, so a new route can't forget it.
+
+| Route | Purpose |
+|---|---|
+| `GET /problems` | Problem list (stand-in for M5) |
+| `GET /problems/{question_id}?language=` | Stubs for every language, visible tests, constraints |
+| `POST /turns` | Start a round (stand-in for M6) → `turn_id`, `token`, problem |
+| `GET /{turn_id}` | Round state for reconnect: latest server copy of the buffer |
+| `POST /{turn_id}/run` | Visible + own tests → RunResult; `Accept: application/x-ndjson` streams each test |
+| `POST /{turn_id}/submit` | Final submit → report (or `compile_error`, free retry) |
+| `POST /{turn_id}/tests` | Add an own test (422 with an inline message if malformed) |
+| `POST /{turn_id}/trace` | Batched EditEvents (JSON or text/plain for beacons) |
+| `POST /{turn_id}/autosave` | `{source, language, t_ms}` |
+| `POST /{turn_id}/narration` | `{t_ms, text, dur_ms, source}` |
+| `POST /{turn_id}/language` | Switch language |
+| `GET /{turn_id}/replay` | Coding trace, phases, runs, alignment, timeline (after the round) |
+| `GET /{turn_id}/complexity` | ComplexityEstimate (after the round) |
+| `WS /{turn_id}/live` | Server push: hints, probes, level. Client: `code`, `help`, `ping` |
+
+Plus `GET /api/health` (what this deployment can run) and `GET /api/module` (the manifest).
+
+## Sandbox
+
+`backend/app/sandbox.py`, with three runners:
+
+| `SANDBOX` | What it is | Languages |
+|---|---|---|
+| `docker` | One-shot container per run from `lcs-sandbox:1`: no network, read-only root, 64 MB tmpfs, 256 MB memory, pid cap, 1 CPU, uid 10001, no capabilities, no-new-privileges, default seccomp. Optional gVisor (`SANDBOX_DOCKER_RUNTIME=runsc`). | all 4 |
+| `judge0` | Self-hosted Judge0 (implemented, untested here: it needs cgroup v1) | all 4 |
+| `local` | Subprocess with rlimits, for development only | Python |
+| `auto` | `docker` if the image exists, else `local` | |
+
+Starting a container takes seconds on some hosts, so the docker runner keeps a small pool
+of pre-started containers. **Each one serves exactly one run and is then destroyed.** The
+8-second wall clock starts when the program starts, not when Docker is asked.
+
+Programs only ever receive test **arguments**; the backend compares outputs, so expected
+answers never enter the sandbox. Student output is captured in-process and capped at 64 KB.
+
+The red-team results are in [`docs/security-redteam.md`](docs/security-redteam.md): 13
+attacks, 0 escapes, automated in `tests/test_security.py`.
 
 ## Configuration
 
-All settings are environment variables (see `.env.example`). Every one is optional.
+Environment variables (see `.env.example`); all optional.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` | empty | Enables model-written hints and code review through OpenRouter |
-| `ANTHROPIC_API_KEY` | empty | Same, through the Anthropic API. With neither key the app uses offline fallbacks. |
-| `LLM_PROVIDER` | from the key set | `openrouter` or `anthropic`; OpenRouter wins if both keys are set |
-| `OPENROUTER_REASONING` | `0` | `1` lets the model reason before answering (slower hints) |
-| `HELPER_MODEL` | `nvidia/nemotron-3.5-lightning:free` (OpenRouter), `claude-haiku-4-5-20251001` (Anthropic) | Model for live hints |
-| `JUDGE_MODEL` | `nvidia/nemotron-3.5-lightning:free` (OpenRouter), `claude-sonnet-5-5` (Anthropic) | Model for the final quality review |
-| `SANDBOX` | `local` | `local` (subprocess with rlimits) or `judge0` |
-| `JUDGE0_URL` | `http://localhost:2358` | Judge0 base URL when `SANDBOX=judge0` |
-| `JUDGE0_TOKEN` | empty | Sent as `X-Auth-Token` if set |
-| `JUDGE0_PYTHON_ID` | `71` | Judge0 language id for Python 3 |
-| `SANDBOX_MEMORY_MB` | `512` | Address-space limit per run |
-| `SANDBOX_MAX_SECONDS` | `20` | Overall time budget per run |
-| `REDIS_URL` | empty | Mirror sessions to Redis. Empty means in-memory only. |
+| `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY` | empty | Model-written hints and reviews; empty = offline fallbacks |
+| `LLM_PROVIDER`, `HELPER_MODEL`, `JUDGE_MODEL` | from the key | Provider and models |
+| `SANDBOX` | `auto` | `auto`, `docker`, `judge0` or `local` |
+| `SANDBOX_IMAGE` | `lcs-sandbox:1` | Image for the docker runner |
+| `SANDBOX_DOCKER_RUNTIME` | empty | e.g. `runsc` for gVisor |
+| `SANDBOX_POOL` | `8` | Warm single-use containers |
+| `SANDBOX_MEMORY_MB` | `256` | Memory per run |
+| `SANDBOX_PIDS` | `64` | Process/thread cap per run |
+| `SANDBOX_WALL_MS` | `8000` | Wall-clock kill (EC-7.1) |
+| `SANDBOX_STARTUP_S` | `20` | How long a container may take to start (separate from the wall clock) |
+| `SCALING_CAP_MS` | `15000` | Cap for the empirical-complexity runs |
+| `JUDGE_WORKERS` | `8` | Concurrent runs; more wait in a queue (shown as "N ahead of you") |
+| `JUDGE0_URL`, `JUDGE0_TOKEN` | | When `SANDBOX=judge0` |
+| `REDIS_URL` | empty | Mirror rounds to Redis so they survive a restart |
 
 ## Project layout
 
 ```
+module.json            M07 manifest: dependencies, each optional with an on_missing message
+sandbox/Dockerfile     the four-language sandbox image
+docs/                  security red-team results
+frontend/index.html    the whole UI: editor, tests, interviewer panel, report + replay
 backend/app/
-  main.py       FastAPI app: GET /, /api/health, /api/problems, /api/sessions/{id}, WS /ws
-  engine.py     per-connection session engine; routes events to judge and helper
-  sandbox.py    harness + local and Judge0 runners
-  judge.py      grading, live score, final report
-  helper.py     trigger policy, hint ladder, hint generation
-  session.py    session state, skill estimator, Redis-mirrored store
-  analysis.py   AST checks (syntax, loop depth, structure hash)
-  problems.py   problem bank with visible / hidden / stress tests
-  llm.py        Anthropic wrapper; returns None on failure so callers fall back
-  config.py     environment config
-backend/tests/  pytest suite
-frontend/index.html   single-file UI (Monaco from a CDN, vanilla JS)
-SPEC.md         full build specification and acceptance criteria
+  main.py          FastAPI app, lifespan (sandbox pool), /api/health, /api/module
+  api.py           /v1/coding routes + router-level access check
+  engine.py        per-turn engine: runs, submit, trace ingest, hints, probes
+  sandbox.py       program assembly, docker / judge0 / local runners, warm pool, queue
+  codegen.py       starter stubs and test drivers for Python, Java, C++, JavaScript
+  languages.py     which languages exist and which are executed
+  problems.py      problem bank: typed signatures, 4 test tiers, references in 4 languages
+  calibration.json per-problem time limits from the reference solutions
+  judge.py         grading, scoring, report
+  complexity.py    static (ast / tree-sitter) + empirical complexity, concepts
+  trace.py         EditEvent, coalescing, metrics, paste classification
+  narration.py     narration alignment
+  interviewer.py   live probes that reference the buffer
+  replay.py        coding trace + replay timeline for the report
+  helper.py        hint policy and generation (unchanged rules)
+  session.py       turn state, skill estimator, Redis-mirrored store
+  analysis.py      Python AST checks
+  llm.py           OpenRouter / Anthropic wrapper with fallbacks
+backend/scripts/
+  calibrate.py     re-measure time limits (FR-7.4)
+  loadtest.py      judge latency and burst load (AC-7.3)
+backend/tests/     pytest
 ```
 
-## How it works
-
-```
-Browser (Monaco)  --code / run / help / submit-->  Engine (per WebSocket)
-                                                    |-- analysis.py   AST checks on every snapshot
-                                                    |-- sandbox.py    runs code (local or Judge0)
-                                                    |-- judge.py      grades runs, final report
-                                                    |-- helper.py     when to speak + hint text
-                                                    `-- session.py    state, skill estimate, Redis
-                  <--analysis / run_result / live_score / level / hint / final_report--
-```
-
-### Reactivity
-
-The editor sends a debounced code snapshot every 1.2s of typing. The engine parses it (no LLM)
-and only counts it as activity if the AST actually changed, so cursor wiggling or whitespace
-doesn't reset the idle timer. An idle loop checks every 5 seconds.
-
-### Helper: when and how much
-
-| Band | Idle nudge | Failing-run streak | Same-error streak | Cooldown | Max rung |
-|---|---|---|---|---|---|
-| Beginner | 45s | 2 runs | 2 runs | 30s | 4 (code hint) |
-| Intermediate | 90s | 3 runs | 3 runs | 60s | 3 (outline) |
-| Advanced | off | 5 runs | off | 150s | 2 (approach) |
-
-Hint rungs: **1 Nudge** (concept or where to look), **2 Approach** (strategy in words),
-**3 Outline** (pseudocode), **4 Code hint** (a fragment of at most 3 lines, never the solution).
-
-- Hints escalate one rung only while the coder stays stuck on the same thing (same failing
-  examples or same error). A new problem resets to rung 1.
-- Proactive hints stop one rung below the band's max; the top rung is only given on request.
-- When visible tests pass with nested loops on an O(n) problem, the helper gives one free
-  warning that the approach will be slow on large inputs.
-- Tune all of this in `POLICY` in `backend/app/helper.py`.
-
-### Live skill estimate
-
-Starts from the declared level (beginner 0.25, intermediate 0.55, advanced 0.8) and moves with
-signals: more examples passing (+), passing everything fast without hints (+), asking for a
-hint (-), repeating the same error (-), re-running with the same failures (-), syntax errors (-).
-Bands: below 0.4 beginner, below 0.7 intermediate, else advanced. Signals live in
-`Engine._run` / `Engine._help` in `backend/app/engine.py`.
-
-### Judge: scoring (100)
-
-| Part | Points | How |
-|---|---|---|
-| Correctness | 50 | visible + hidden tests passed |
-| Efficiency | 15 | stress tests passed within their time limit |
-| Quality | 15 | Claude review (JSON rubric) or offline heuristic |
-| Process | 20 | minus 1/2/4/6 per hint by rung, minus 0.5 per failed run after the 4th (max 5) |
-
-The judge is kept independent from the helper: it never sees hint text, only how many hints of
-which rung were used. Expected outputs never enter the sandbox; the sandbox returns what the
-function produced and the backend compares.
-
-## Adding problems
-
-Add a `Problem(...)` to `backend/app/problems.py` with a reference solution, starter code,
-3 visible, ~4 hidden and ~2 stress tests, and a 4-step fallback hint ladder. Expected values are
-computed from the reference at startup. `test_reference_solutions_pass_everything` checks it.
-
-## Sandbox and security
-
-`SANDBOX=local` runs each submission in a subprocess with memory, CPU and file-size limits and
-a per-test timer. Inside the provided compose setup that subprocess is also inside a read-only,
-capability-dropped, non-root container. That's reasonable for a lab or demo, not for the open
-internet: the code can still use the network and read the container's files.
-
-For anything public, use Judge0 (`SANDBOX=judge0`). Self-host it by following the Judge0
-deployment guide, put it on the same Docker network, and set `JUDGE0_URL`. `JUDGE0_PYTHON_ID`
-must match a Python 3 language id on your instance (`GET /languages`).
-
-## WebSocket protocol
-
-Client to server: `start {problem_id, level}`, `code {code}`, `run {code}`,
-`help {code, message?}`, `submit {code}`.
-
-Server to client: `session`, `analysis`, `run_status`, `run_result`, `live_score`, `level`,
-`helper_status`, `hint`, `final_report`, `error`.
-
-Sessions are mirrored to Redis (7-day TTL) and readable at `GET /api/sessions/{id}`, which
-includes the full run, hint and skill-estimate history for analysis.
-
-## Tests
+## Tests and scripts
 
 ```bash
 cd backend
-pip install pytest
-python -m pytest -q
+python -m pytest -q                 # ~180 tests, ~8 min with the docker runner
+python scripts/calibrate.py         # after changing a problem or the sandbox image
+python scripts/loadtest.py          # p50/p99 per language; --concurrent 50 for a burst
 ```
 
-The suite runs fully offline and covers the sandbox (timeouts, load errors, captured output),
-the judge (scoring, process penalties, no hidden inputs in reports), the helper policy for each
-band, the offline hint fallbacks, and the WebSocket flow from start to submit.
+Docker-dependent tests skip when the image isn't built.
 
-## Limits of this MVP
+## Adding problems
 
-- Python only. Adding a language means a new harness and a language id for Judge0.
-- No accounts or session resume after a disconnect.
-- The level estimate uses hand-tuned weights; log sessions and fit them once you have data.
+In `backend/app/problems.py`: a typed signature (`int`, `bool`, `str`, `int[]`, `int[][]`), a
+Python reference, Java / C++ / JavaScript references in `REFS`, 3 visible, ~4 hidden, 2 stress
+and 1 adversarial test, a 4-rung hint ladder, the approach concepts, and an input generator for
+the scaling runs. Then run `scripts/calibrate.py` and the test suite:
+`test_reference_solutions_never_time_out_in_any_language` must pass.
+
+## Known limits
+
+- **Judge latency depends on the Docker host.** On the development machine (4 cores, a slow
+  daemon: about 4 s to create a container), typical-run p99 is 0.6 s for Python, 0.2 s for
+  JavaScript, 1.7 s for C++ and 4.3 s for Java. A burst bigger than the warm pool waits for new
+  containers (16 at once: p99 24 s).
+- **Yjs isn't used yet.** The buffer is a plain string with snapshots; the spec's CRDT is for
+  server-side observation and later peer modes, and is deferred (see the TODO).
+- **Concepts are a fixed lexicon**, not embeddings: offline and inspectable, but narrower.
+- **6 problems**, not the 10 the integration test plan names.

@@ -1,15 +1,13 @@
 """Smoke tests: sandbox, judge and helper policy. Run from backend/: python -m pytest -q"""
-import asyncio
 import time
-
-from fastapi.testclient import TestClient
 
 from app import helper
 from app.judge import final_report, grade
-from app.main import app
 from app.problems import PROBLEMS
 from app.sandbox import execute
 from app.session import HintRecord, RunRecord, Session
+
+from .conftest import run
 
 P = PROBLEMS["two-sum"]
 GOOD = ("def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n"
@@ -18,31 +16,25 @@ SLOW = ("def two_sum(nums, target):\n    for i in range(len(nums)):\n        for
         "            if nums[i] + nums[j] == target:\n                return [i, j]\n")
 
 
-def run(coro):
-    return asyncio.run(coro)
-
-
 def test_reference_solutions_pass_everything():
     for p in PROBLEMS.values():
-        import inspect
-        src = inspect.getsource(p.reference).replace(p.reference.__name__, p.function_name, 1)
-        ex = run(execute(src, p.function_name, p.all_tests()))
+        ex = run(execute(p.reference_source("python"), p.function_name, p.all_tests(), problem=p))
         assert all(g.status == "pass" for g in grade(p, p.all_tests(), ex)), p.id
 
 
 def test_slow_solution_times_out_on_stress_only():
-    ex = run(execute(SLOW, P.function_name, P.all_tests()))
+    ex = run(execute(SLOW, P.function_name, P.all_tests(), problem=P))
     graded = grade(P, P.all_tests(), ex)
     assert all(g.status == "pass" for g in graded if g.tier != "stress")
     assert all(g.status == "timeout" for g in graded if g.tier == "stress")
 
 
-def test_syntax_and_infinite_top_level_loop():
-    ex = run(execute("def two_sum(:\n", P.function_name, P.visible))
-    assert ex.load_error["type"] == "SyntaxError"
+def test_syntax_error_is_a_compile_error_and_top_level_loop_is_killed():
+    ex = run(execute("def two_sum(:\n", P.function_name, P.visible, problem=P))
+    assert not ex.compiled and ex.compile_error["type"] == "SyntaxError" and ex.compile_error["line"] == 1
     t = time.time()
-    ex = run(execute("while True: pass", P.function_name, P.visible))
-    assert ex.load_error["type"] == "TimeoutError" and time.time() - t < 3
+    ex = run(execute("while True: pass", P.function_name, P.visible, problem=P))
+    assert ex.load_error["type"] == "TimeoutError" and time.time() - t < 8
 
 
 def test_final_report_scores():
@@ -71,19 +63,3 @@ def test_explicit_requests_escalate_but_respect_cap():
         rungs.append(d.rung)
         s.hints.append(HintRecord(time.time(), d.rung, "request", "x", s.current_signature()))
     assert rungs == [1, 2, 2, 2]
-
-
-def test_websocket_flow():
-    c = TestClient(app)
-    with c.websocket_connect("/ws") as ws:
-        ws.send_json({"type": "start", "problem_id": "two-sum", "level": "beginner"})
-        types = []
-        while "level" not in types:
-            types.append(ws.receive_json()["type"])
-        assert types[0] == "session"
-        ws.send_json({"type": "submit", "code": GOOD})
-        while True:
-            m = ws.receive_json()
-            if m["type"] == "final_report":
-                assert m["report"]["breakdown"]["correctness"] == 50
-                break

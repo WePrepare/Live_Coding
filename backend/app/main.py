@@ -1,25 +1,41 @@
-"""FastAPI entrypoint: serves the frontend, a small REST API, and the session WebSocket."""
+"""FastAPI entrypoint: serves the frontend, health, and the M07 coding API at /v1/coding."""
 from __future__ import annotations
 
+import json
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
 
 from . import config
-from .engine import Engine
+from .api import router
+from .languages import LANGUAGES
 from .llm import llm
 from .problems import PROBLEMS
-from .session import store
+from .sandbox import can_execute, cleanup_orphans, pool, queue, runner_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-
 log = logging.getLogger("lcs")
 
-FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+ROOT = Path(__file__).resolve().parents[2]
+FRONTEND = ROOT / "frontend" / "index.html"
+MANIFEST = ROOT / "module.json"
 
-app = FastAPI(title="Live coding simulator")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if runner_name() == "docker":
+        await cleanup_orphans()
+        pool().start()                     # warm single-use containers before the first run
+    yield
+    if runner_name() == "docker":
+        await pool().drain()
+
+
+app = FastAPI(title="M07 live coding surface & auto-judge", lifespan=lifespan)
+app.include_router(router)
 
 
 @app.get("/")
@@ -29,44 +45,18 @@ async def index():
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "llm": llm.enabled, "provider": llm.provider if llm.enabled else None, "sandbox": config.SANDBOX,
-            "helper_model": config.HELPER_MODEL, "judge_model": config.JUDGE_MODEL}
+    """Liveness plus what this deployment can actually do (§10 failure modes are visible here)."""
+    return {"ok": True, "llm": llm.enabled, "provider": llm.provider if llm.enabled else None,
+            "sandbox": runner_name(), "helper_model": config.HELPER_MODEL, "judge_model": config.JUDGE_MODEL,
+            "executes": {k: can_execute(k) for k in LANGUAGES},
+            "judge_queue": {"waiting": queue().ahead(), "running": queue().running, "workers": config.JUDGE_WORKERS},
+            "warm_containers": pool().ready.qsize() if runner_name() == "docker" else None,
+            "problems": len(PROBLEMS)}
 
 
-@app.get("/api/problems")
-async def problems():
-    return [p.summary() for p in PROBLEMS.values()]
-
-
-@app.get("/api/sessions/{session_id}")
-async def session(session_id: str):
-    data = await store.load_raw(session_id)
-    if not data:
-        raise HTTPException(404, "Session not found")
-    return data
-
-
-@app.websocket("/ws")
-async def ws_endpoint(ws: WebSocket):
-    await ws.accept()
-    engine = Engine(ws)
+@app.get("/api/module")
+async def module():
     try:
-        while True:
-            try:
-                msg = await ws.receive_json()
-            except (ValueError, KeyError):  # not JSON, or a binary frame
-                msg = None
-            if not isinstance(msg, dict):
-                await engine.send("error", message="That message wasn't valid JSON. Send an object with a 'type'.")
-                continue
-            try:
-                await engine.handle(msg)
-            except Exception:
-                log.exception("event '%s' failed", msg.get("type"))
-                await engine.send("error", message="Something went wrong on the server. Try that again.")
-    except WebSocketDisconnect:
-        pass
-    except Exception as e:
-        log.warning("socket closed: %s", e)
-    finally:
-        engine.close()
+        return JSONResponse(json.loads(MANIFEST.read_text()))
+    except (OSError, ValueError):
+        return JSONResponse({"error": "module.json missing"}, status_code=500)

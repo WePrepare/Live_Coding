@@ -1,26 +1,19 @@
 """Acceptance criteria from SPEC.md section 11 that test_core.py doesn't cover."""
-import asyncio
 import json
 import time
-
-from fastapi.testclient import TestClient
 
 from app import helper
 from app.analysis import analyze
 from app.judge import final_report, grade, process_score
-from app.main import app
 from app.problems import PROBLEMS
-from app.sandbox import _payload, execute
+from app.sandbox import build_program, execute
 from app.session import HintRecord, RunRecord, Session, band_for
 
+from .conftest import run
 from .test_core import GOOD, SLOW, P
 
 WRONG = "def two_sum(nums, target):\n    print('dbg')\n    return [0, 1]\n"
 RAISES = "def two_sum(nums, target):\n    return nums[99]\n"
-
-
-def run(coro):
-    return asyncio.run(coro)
 
 
 def fail_run(sig="fail:v2,v3", error_type=None):
@@ -34,34 +27,42 @@ def hint(rung, trigger="request", sig="no-run", age=0.0):
 # ------------------------------------------------------------------ 1. sandbox + problems
 
 def test_problem_bank_shape():
-    assert {"two-sum", "valid-parentheses", "longest-unique-substring", "merge-intervals"} <= set(PROBLEMS)
+    assert {"two-sum", "valid-parentheses", "longest-unique-substring", "merge-intervals",
+            "max-subarray", "binary-search"} <= set(PROBLEMS)
     for p in PROBLEMS.values():
         assert len(p.visible) == 3 and len(p.hidden) >= 4 and len(p.stress) >= 2 and len(p.hints) == 4
-        assert all(t.time_limit == 1.5 for t in p.stress)
-        assert all(t.tier == tier for tier in ("visible", "hidden", "stress") for t in getattr(p, tier))
+        assert len(p.adversarial) == 1                                     # FR-7.5
+        assert all(t.tier == tier for tier in ("visible", "hidden", "stress", "adversarial") for t in getattr(p, tier))
+        assert p.limit_ms(p.stress[0], "python") > p.limit_ms(p.stress[0], "cpp")   # FR-7.4
 
 
 def test_expected_values_never_enter_the_sandbox():
-    _, stdin = _payload(GOOD, P.function_name, P.all_tests())
-    assert all(set(t) == {"id", "args", "time_limit"} for t in json.loads(stdin)["tests"])
+    for lang in ("python", "javascript", "java", "cpp"):
+        wire = [{"id": t.id, "args": t.args, "limit_ms": 2000} for t in P.all_tests()]
+        prog = build_program(lang, GOOD, P.function_name, P.params, wire, "tests")
+        blob = json.dumps(prog.files)
+        for t in P.all_tests():
+            assert json.dumps({"expected": t.expected}) not in blob
+        if lang in ("python", "javascript"):
+            assert all(set(t) == {"id", "args", "limit_ms"} for t in json.loads(prog.stdin)["tests"])
 
 
-def test_load_errors_return_within_three_seconds():
-    for code, kind in (("def two_sum(:\n", "SyntaxError"), ("while True: pass", "TimeoutError")):
+def test_load_errors_return_quickly():
+    for code in ("def two_sum(:\n", "while True: pass"):
         t = time.time()
-        ex = run(execute(code, P.function_name, P.visible))
-        assert ex.load_error["type"] == kind and time.time() - t < 3
+        ex = run(execute(code, P.function_name, P.visible, problem=P))
+        assert (not ex.compiled or ex.load_error["type"] == "TimeoutError") and time.time() - t < 8
 
 
 def test_timeout_survives_bare_except_and_stdout_is_captured():
     code = ("def two_sum(nums, target):\n    print('hello')\n    try:\n        while True: pass\n"
             "    except Exception:\n        return []\n")
-    ex = run(execute(code, P.function_name, P.visible[:1]))
+    ex = run(execute(code, P.function_name, P.visible[:1], problem=P))
     assert ex.tests["v1"].status == "timeout" and "hello" in ex.stdout
 
 
 def test_runtime_error_reports_the_solution_line():
-    ex = run(execute(RAISES, P.function_name, P.visible))
+    ex = run(execute(RAISES, P.function_name, P.visible, problem=P))
     assert ex.tests["v1"].error == {"type": "IndexError", "message": "list index out of range", "line": 2}
 
 
@@ -73,16 +74,19 @@ def test_good_and_slow_two_sum_differ_only_on_efficiency():
     assert (good["breakdown"]["correctness"], good["breakdown"]["efficiency"]) == (50, 15)
     assert (slow["breakdown"]["correctness"], slow["breakdown"]["efficiency"]) == (50, 0)
     assert {k: (v["passed"], v["total"]) for k, v in slow["tiers"].items()} == {
-        "visible": (3, 3), "hidden": (4, 4), "stress": (0, 2)}
-    hidden = [g for g in grade(P, P.all_tests(), run(execute(GOOD, P.function_name, P.all_tests()))) if g.tier != "visible"]
-    assert len(hidden) == 6 and all(g.args is None and g.expected is None and g.got is None for g in hidden)
+        "visible": (3, 3), "hidden": (4, 4), "stress": (0, 2), "adversarial": (1, 1)}
+    hidden = [g for g in grade(P, P.all_tests(), run(execute(GOOD, P.function_name, P.all_tests(), problem=P)))
+              if g.tier != "visible"]
+    assert len(hidden) == 7 and all(g.args is None and g.expected is None and g.got is None for g in hidden)
 
 
-def test_report_has_no_hidden_inputs_and_stub_gets_zero_quality():
+def test_report_reveals_only_the_adversarial_input_and_stub_is_no_attempt():
     report = run(final_report(Session("two-sum", "beginner"), P, P.starter_code))
-    assert report["breakdown"]["quality"] == 0 and report["breakdown"]["correctness"] == 0
-    for tier in report["tiers"].values():
-        assert all(set(c) == {"note", "status", "time_ms"} for c in tier["cases"])
+    assert report["no_attempt"] and report["breakdown"]["quality"] == 0 and report["breakdown"]["correctness"] == 0
+    slow = run(final_report(Session("two-sum", "beginner"), P, SLOW))
+    for name, tier in slow["tiers"].items():
+        for c in tier["cases"]:
+            assert ("args" in c) == (name == "adversarial"), name    # hidden inputs never leave the server
 
 
 def test_process_score():
@@ -163,7 +167,7 @@ def test_fallback_hints_work_offline_for_every_problem_and_rung():
 
 def test_fallback_hint_leads_with_the_failing_example():
     s = Session("two-sum", "beginner")
-    visible = grade(P, P.visible, run(execute(WRONG, P.function_name, P.visible)))
+    visible = grade(P, P.visible, run(execute(WRONG, P.function_name, P.visible, problem=P)))
     text = run(helper.generate(s, P, helper.HintDecision("request", 1), WRONG, visible, None))
     assert text.startswith("Example v2 expected [1, 2] but got [0, 1].")
     syntax = analyze("def two_sum(:\n", "two_sum").syntax_error
@@ -191,7 +195,7 @@ def test_skill_estimator_priors_bands_and_clamp():
     assert s.level_value == 0.95 and len(s.level_history) == 4
 
 
-# ------------------------------------------------------------------ 3. engine + protocol
+# ------------------------------------------------------------------ 3. engine + protocol (REST + live socket)
 
 def until(ws, type_):
     seen = []
@@ -202,53 +206,49 @@ def until(ws, type_):
             return m, seen
 
 
-def test_websocket_run_help_and_submit_lock():
-    with TestClient(app).websocket_connect("/ws") as ws:
-        ws.send_json({"type": "run", "code": GOOD})
-        assert ws.receive_json()["type"] == "error"              # no session yet
-        ws.send_json({"type": "start", "problem_id": "two-sum", "level": "intermediate"})
+def new_turn(client, level="intermediate", language="python", mode="practice", qid="two-sum"):
+    r = client.post("/v1/coding/turns", json={"question_id": qid, "language": language, "level": level, "mode": mode})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    return d["turn_id"], {"X-Turn-Token": d["token"]}, d
+
+
+def test_live_socket_run_help_and_submit_lock(client):
+    tid, h, d = new_turn(client)
+    with client.websocket_connect(f"/v1/coding/{tid}/live?token={d['token']}") as ws:
         level, _ = until(ws, "level")
         assert (level["band"], level["value"], level["max_rung"]) == ("intermediate", 0.55, 3)
-
         ws.send_text("not json")
         assert ws.receive_json()["type"] == "error"              # the socket survives a bad frame
         ws.send_json({"type": "code", "code": "def two_sum(:\n"})
         assert until(ws, "analysis")[0]["syntax_error"]["line"] == 1
 
-        ws.send_json({"type": "run", "code": WRONG})
-        result, _ = until(ws, "run_result")
-        assert [t["status"] for t in result["tests"]] == ["pass", "fail", "pass"] and "dbg" in result["stdout"]
-        score, _ = until(ws, "live_score")
-        assert (score["correctness"], score["process"]) == (33.3, 20.0)
+        r = client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": WRONG}, headers=h).json()
+        assert [t["status"] for t in r["results"]] == ["pass", "fail", "pass"] and "dbg" in r["stdout"]
         assert until(ws, "level")[0]["value"] == 0.59           # two newly passing examples
 
         ws.send_json({"type": "help", "code": WRONG, "message": "stuck"})
-        h, seen = until(ws, "hint")
-        assert (h["rung"], h["trigger"]) == (1, "request")
+        hnt, seen = until(ws, "hint")
+        assert (hnt["rung"], hnt["trigger"]) == (1, "request")
         assert {"type": "helper_status", "state": "thinking"} in seen
-        assert until(ws, "live_score")[0]["process"] == 19.0
 
-        ws.send_json({"type": "run", "code": SLOW})
-        h, _ = until(ws, "hint")
-        assert h["trigger"] == "inefficiency"
-        assert until(ws, "live_score")[0]["process"] == 19.0    # the warning is free
+        client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": SLOW}, headers=h)
+        assert until(ws, "hint")[0]["trigger"] == "inefficiency"
 
-        ws.send_json({"type": "submit", "code": SLOW})
-        report = until(ws, "final_report")[0]["report"]
-        assert report["breakdown"]["efficiency"] == 0 and report["breakdown"]["process"] == 19.0
-        assert report["hints_used"] == [{"rung": 1, "trigger": "request"}, {"rung": 1, "trigger": "inefficiency"}]
-        ws.send_json({"type": "run", "code": GOOD})
-        assert until(ws, "error")[0]["message"].startswith("This session is already submitted")
+        rep = client.post(f"/v1/coding/{tid}/submit", json={"language": "python", "source": SLOW}, headers=h).json()["report"]
+        assert rep["breakdown"]["efficiency"] == 0 and rep["breakdown"]["process"] == 19.0
+        assert rep["hints_used"] == [{"rung": 1, "trigger": "request"}, {"rung": 1, "trigger": "inefficiency"}]
+        assert client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": GOOD}, headers=h).status_code == 409
 
 
-def test_error_streak_hint_arrives_after_two_runs_for_a_beginner():
-    with TestClient(app).websocket_connect("/ws") as ws:
-        ws.send_json({"type": "start", "problem_id": "two-sum", "level": "beginner"})
+def test_error_streak_hint_arrives_after_two_runs_for_a_beginner(client):
+    tid, h, d = new_turn(client, level="beginner")
+    with client.websocket_connect(f"/v1/coding/{tid}/live?token={d['token']}") as ws:
         until(ws, "level")
-        ws.send_json({"type": "run", "code": RAISES})
+        client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": RAISES}, headers=h)
         _, seen = until(ws, "level")
         assert "hint" not in [m["type"] for m in seen]
-        ws.send_json({"type": "run", "code": RAISES})
+        client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": RAISES}, headers=h)
         assert until(ws, "hint")[0]["trigger"] == "error_streak"
 
 
@@ -276,6 +276,7 @@ def test_openrouter_provider_is_used_and_failures_fall_back(monkeypatch):
         fallback = await helper.generate(s, P, helper.HintDecision("request", 1), WRONG, None, None)
         return hint_text, fallback
 
-    hint_text, fallback = run(go())
+    import asyncio
+    hint_text, fallback = asyncio.run(go())
     assert hint_text == "Look at line 3." and fallback == P.hints[0]
     assert [m["role"] for m in seen["messages"]] == ["system", "user"]

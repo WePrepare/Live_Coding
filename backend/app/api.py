@@ -1,0 +1,292 @@
+"""M07 API surface (§7), mounted at /v1/coding.
+
+Access is enforced once, at the router: every route with a {turn_id} requires that turn's
+token (header `X-Turn-Token`, or `?token=` for sendBeacon and WebSockets, which can't set
+headers). A per-route check is the one somebody omits on the sixteenth endpoint.
+
+Stand-ins for modules that aren't wired yet (see module.json): problem listing (M5) and turn
+creation (M6). They are marked as such and are the only routes without a turn token.
+"""
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import time
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect, WebSocketException
+from starlette.requests import HTTPConnection
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from . import engine as engines
+from .languages import LANGUAGES
+from .problems import PROBLEMS, get_problem
+from .sandbox import can_execute, runner_name
+from .session import Session, store
+from .trace import TraceBatch
+
+async def enforce_access(conn: HTTPConnection) -> None:
+    """Router-level, for HTTP and WebSocket alike: no turn route can be reached without its token.
+
+    Routes without a {turn_id} (problem listing, turn creation) are the M5/M6 stand-ins.
+    """
+    turn_id = conn.path_params.get("turn_id")
+    if turn_id is None:
+        return
+    is_ws = conn.scope["type"] == "websocket"
+    token = conn.headers.get("x-turn-token") or conn.query_params.get("token") or ""
+    s = await store.get(turn_id)
+    if s is None:
+        if is_ws:
+            raise WebSocketException(code=4404, reason="unknown round")
+        raise HTTPException(404, "That coding round doesn't exist (or has expired).")
+    if not hmac.compare_digest(token, s.token):
+        if is_ws:
+            raise WebSocketException(code=4403, reason="wrong token")
+        raise HTTPException(403, "This round belongs to another session. Reload to start a new one.")
+
+
+router = APIRouter(prefix="/v1/coding", dependencies=[Depends(enforce_access)], tags=["coding"])
+
+
+async def _engine(turn_id: str) -> engines.TurnEngine:
+    eng = await engines.engine_for(turn_id)
+    if eng is None:
+        raise HTTPException(404, "That coding round doesn't exist (or has expired).")
+    return eng
+
+
+# --------------------------------------------------------------------------- bodies
+
+class TurnCreate(BaseModel):
+    question_id: str
+    language: str = "python"
+    level: Literal["beginner", "intermediate", "advanced"] = "intermediate"
+    mode: Literal["practice", "mock"] = "practice"
+
+
+class SourceBody(BaseModel):
+    language: str
+    source: str = Field(max_length=20000)
+
+
+class SubmitBody(SourceBody):
+    gave_up: bool = False
+
+
+class TestBody(BaseModel):
+    args: Any
+    expected: Any = None
+    has_expected: bool = True
+
+
+class AutosaveBody(BaseModel):
+    source: str = Field(max_length=20000)
+    language: str | None = None
+    t_ms: int | None = None
+
+
+class NarrationBody(BaseModel):
+    t_ms: int = Field(ge=0)
+    text: str = Field(min_length=1, max_length=2000)
+    dur_ms: int | None = None
+    source: Literal["speech", "typed"] = "speech"
+
+
+class LanguageBody(BaseModel):
+    language: str
+
+
+def _check_language(lang: str) -> None:
+    if lang not in LANGUAGES:
+        raise HTTPException(422, f"Unknown language '{lang}'. Pick one from the list.")
+
+
+# --------------------------------------------------------------------------- open routes (M5 / M6 stand-ins)
+
+@router.get("/problems")
+async def list_problems():
+    return [p.summary() for p in PROBLEMS.values()]
+
+
+@router.get("/problems/{question_id}")
+async def problem(question_id: str, language: str = "python"):
+    """Stub + visible tests + constraints. Hidden and adversarial tests never leave the server."""
+    p = get_problem(question_id)
+    if not p:
+        raise HTTPException(404, "Unknown problem.")
+    _check_language(language)
+    out = p.public(language)
+    for lang in out["languages"]:
+        lang["runnable"] = can_execute(lang["id"])
+    return out
+
+
+@router.post("/turns")
+async def create_turn(body: TurnCreate):
+    """Starts a coding turn. On the platform M6 owns this; here it is the local stand-in."""
+    p = get_problem(body.question_id)
+    if not p:
+        raise HTTPException(404, "Unknown problem.")
+    _check_language(body.language)
+    s = Session(problem_id=p.id, declared_level=body.level, code=p.stub(body.language),
+                language=body.language, mode=body.mode)
+    s.last_structure = engines.structure_hash(s.code, s.language, p.function_name)
+    s.snapshot(s.code, s.language, 0)
+    engines.register(s, p)
+    await store.save(s)
+    pub = p.public(body.language)
+    for lang in pub["languages"]:
+        lang["runnable"] = can_execute(lang["id"])
+    return {"turn_id": s.id, "token": s.token, "started_at": s.started_at, "language": s.language, "mode": s.mode,
+            "problem": pub, "runner": runner_name(), "executed": can_execute(s.language)}
+
+
+# --------------------------------------------------------------------------- turn routes
+
+@router.get("/{turn_id}")
+async def turn_state(turn_id: str):
+    """For reconnect (EC-7.9): the server's copy of the buffer and where the round stands."""
+    eng = await _engine(turn_id)
+    s = eng.session
+    return {"turn_id": s.id, "problem_id": s.problem_id, "language": s.language, "mode": s.mode,
+            "started_at": s.started_at, "elapsed_ms": s.now_ms(), "submitted": s.submitted,
+            "autosave": s.autosave, "source": (s.autosave or {}).get("source") or s.code,
+            "student_tests": s.student_tests, "received_seqs": len(s.received_seqs),
+            "report": s.final_report if s.submitted else None}
+
+
+@router.post("/{turn_id}/run")
+async def run(turn_id: str, body: SourceBody, request: Request):
+    """Visible tests + the student's own tests. `Accept: application/x-ndjson` streams each
+    test result as it completes (§6.4); otherwise one RunResult."""
+    _check_language(body.language)
+    eng = await _engine(turn_id)
+    if eng.session.submitted:
+        raise HTTPException(409, "This round is already submitted.")
+    if "application/x-ndjson" not in request.headers.get("accept", ""):
+        return await eng.run(body.language, body.source)
+
+    q: asyncio.Queue = asyncio.Queue()
+
+    async def work():
+        try:
+            rr = await eng.run(body.language, body.source, on_event=q.put_nowait)
+            q.put_nowait({"type": "cancelled"} if rr.get("cancelled") else {"type": "result", "result": rr})
+        except Exception as e:  # pragma: no cover - surfaced to the client as a line
+            q.put_nowait({"type": "error", "message": f"Run failed on the server: {e}"})
+        q.put_nowait(None)
+
+    task = asyncio.create_task(work())
+
+    async def lines():
+        try:
+            while (item := await q.get()) is not None:
+                yield json.dumps(item, default=str) + "\n"
+        finally:
+            if not task.done():
+                await asyncio.wait({task}, timeout=0)
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@router.post("/{turn_id}/submit")
+async def submit(turn_id: str, body: SubmitBody):
+    """Final submit. Hidden results go to the report only (open decision 2). A compile error
+    returns {status: compile_error, retry: true} and the round stays open (FR-7.12)."""
+    _check_language(body.language)
+    eng = await _engine(turn_id)
+    return await eng.submit(body.language, body.source, gave_up=body.gave_up)
+
+
+@router.post("/{turn_id}/tests")
+async def add_test(turn_id: str, body: TestBody):
+    eng = await _engine(turn_id)
+    t, err = await eng.add_test(body.args, body.expected, body.has_expected)
+    if err:
+        raise HTTPException(422, err)          # EC-7.11: shown inline, never counted against them
+    return t
+
+
+@router.post("/{turn_id}/trace")
+async def trace(turn_id: str, request: Request):
+    """Batched EditEvents. Accepts text/plain too, because sendBeacon can't set a JSON content type."""
+    eng = await _engine(turn_id)
+    try:
+        batch = TraceBatch.model_validate_json(await request.body())
+    except Exception as e:
+        raise HTTPException(422, f"Trace batch didn't validate: {str(e)[:200]}")
+    return await eng.ingest_trace(batch)
+
+
+@router.post("/{turn_id}/autosave")
+async def autosave(turn_id: str, body: AutosaveBody):
+    if body.language:
+        _check_language(body.language)
+    eng = await _engine(turn_id)
+    return await eng.autosave(body.source, body.language, body.t_ms)
+
+
+@router.post("/{turn_id}/narration")
+async def narration(turn_id: str, body: NarrationBody):
+    """Utterances with timestamps. On the platform these come from M6's voice pipeline."""
+    eng = await _engine(turn_id)
+    return await eng.narrate(body.t_ms, body.text, body.dur_ms, body.source)
+
+
+@router.post("/{turn_id}/language")
+async def language(turn_id: str, body: LanguageBody):
+    _check_language(body.language)
+    eng = await _engine(turn_id)
+    return await eng.set_language(body.language)
+
+
+@router.get("/{turn_id}/replay")
+async def get_replay(turn_id: str):
+    """Trace + phases + runs (report). Not available during the round (§2.3)."""
+    eng = await _engine(turn_id)
+    if not eng.session.submitted:
+        raise HTTPException(409, "The replay is ready once the round ends.")
+    return eng.replay()
+
+
+@router.get("/{turn_id}/complexity")
+async def get_complexity(turn_id: str):
+    eng = await _engine(turn_id)
+    if not eng.session.submitted:
+        raise HTTPException(409, "Complexity is part of the report, after the round ends.")
+    return (eng.session.final_report or {}).get("complexity_estimate")
+
+
+@router.websocket("/{turn_id}/live")
+async def live(ws: WebSocket, turn_id: str):
+    """Server push: hints, probes, level. Client: {type: code|help|ping}."""
+    eng = await _engine(turn_id)          # the token was checked by enforce_access
+    await ws.accept()
+    await eng.attach(ws)
+    try:
+        while True:
+            try:
+                msg = await ws.receive_json()
+            except (ValueError, KeyError):
+                msg = None
+            if not isinstance(msg, dict):
+                await ws.send_json({"type": "error", "message": "Send a JSON object with a 'type'."})
+                continue
+            kind = msg.get("type")
+            if kind == "code":
+                await eng.code_snapshot(str(msg.get("code", ""))[:20000], msg.get("language"))
+            elif kind == "help":
+                await eng.help(str(msg.get("message", ""))[:500], msg.get("code"))
+            elif kind == "ping":
+                await ws.send_json({"type": "pong", "t": time.time()})
+            else:
+                await ws.send_json({"type": "error", "message": f"Unknown event '{kind}'."})
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        eng.detach(ws)

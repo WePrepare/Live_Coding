@@ -38,12 +38,23 @@ else:
 
 REDIS_URL = _env("REDIS_URL")                 # empty -> in-memory store only
 
-SANDBOX = _env("SANDBOX", "local")            # "local" | "judge0"
+# "auto" | "docker" | "judge0" | "local". auto = docker when the sandbox image exists, else local (Python only).
+SANDBOX = _env("SANDBOX", "auto")
+SANDBOX_IMAGE = _env("SANDBOX_IMAGE", "lcs-sandbox:1")
+SANDBOX_DOCKER_RUNTIME = _env("SANDBOX_DOCKER_RUNTIME")      # e.g. "runsc" for gVisor
 JUDGE0_URL = _env("JUDGE0_URL", "http://localhost:2358")
 JUDGE0_TOKEN = _env("JUDGE0_TOKEN")
-JUDGE0_PYTHON_ID = int(_env("JUDGE0_PYTHON_ID", "71"))
 
-SANDBOX_MEMORY_MB = int(_env("SANDBOX_MEMORY_MB", "512"))
-SANDBOX_MAX_SECONDS = float(_env("SANDBOX_MAX_SECONDS", "20"))
+# §6.2 limits
+SANDBOX_MEMORY_MB = int(_env("SANDBOX_MEMORY_MB", "256"))
+SANDBOX_PIDS = int(_env("SANDBOX_PIDS", "64"))
+WALL_MS = int(_env("SANDBOX_WALL_MS", "8000"))               # EC-7.1: wall-clock kill at 8 s
+SCALING_CAP_MS = int(_env("SCALING_CAP_MS", "15000"))        # §6.6: empirical scaling capped at 15 s
+SCALING_CALL_MS = 2000
+JUDGE_WORKERS = int(_env("JUDGE_WORKERS", "8"))              # §11: 8 judge workers
+SANDBOX_POOL = int(_env("SANDBOX_POOL", "8"))                # warm single-use containers (docker runner)
+SANDBOX_POOL_TTL_S = 1800
+SANDBOX_STARTUP_S = float(_env("SANDBOX_STARTUP_S", "20"))  # container start-up, separate from WALL_MS
+SANDBOX_POOL_WAIT_S = 30.0                                   # a starved run waits for a warm container
 
 IDLE_CHECK_SECONDS = 5

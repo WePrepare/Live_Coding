@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import json
+import secrets
 import time
 import uuid
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, fields
 
 from . import config
 
@@ -57,6 +58,48 @@ class Session:
     submitted: bool = False
     final_report: dict | None = None
     level_history: list[tuple[float, float]] = field(default_factory=list)
+
+    # ---- M07 turn state
+    language: str = "python"
+    mode: str = "practice"                      # practice | mock (open decision 3: live buffer probes)
+    token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
+    events: list[dict] = field(default_factory=list)          # coalesced EditEvents (paste text dropped)
+    received_seqs: list[int] = field(default_factory=list)
+    emitted: int = 0
+    trace_partial: bool = False
+    snapshots: list[dict] = field(default_factory=list)       # {t_ms, source, language}: autosaves + runs
+    autosave: dict | None = None                              # latest {source, language, t_ms, saved_at}
+    run_results: list[dict] = field(default_factory=list)     # RunResult dicts, visible + own tests only
+    student_tests: list[dict] = field(default_factory=list)
+    utterances: list[dict] = field(default_factory=list)      # {t_ms, dur_ms, text, source}
+    probes: list[dict] = field(default_factory=list)
+    integrity_signals: list[dict] = field(default_factory=list)   # M18 outbox
+    process_notes: list[dict] = field(default_factory=list)
+    fired: dict = field(default_factory=dict)                 # probe kind -> count, to keep probes rare
+    gave_up: bool = False
+
+    def now_ms(self) -> int:
+        return int((time.time() - self.started_at) * 1000)
+
+    def note(self, kind: str, text: str, tone: str = "info") -> None:
+        self.process_notes.append({"t_ms": self.now_ms(), "kind": kind, "text": text, "tone": tone})
+
+    def snapshot(self, source: str, language: str, t_ms: int | None = None) -> None:
+        if self.snapshots and self.snapshots[-1]["source"] == source and self.snapshots[-1]["language"] == language:
+            return
+        self.snapshots.append({"t_ms": self.now_ms() if t_ms is None else t_ms, "source": source, "language": language})
+        if len(self.snapshots) > 400:                 # keep the first, thin the middle
+            self.snapshots = self.snapshots[:1] + self.snapshots[2::2] + self.snapshots[-1:]
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Session":
+        known = {f.name for f in fields(cls)}
+        data = {k: v for k, v in d.items() if k in known}
+        s = cls(**data)
+        s.runs = [RunRecord(**r) if isinstance(r, dict) else r for r in s.runs]
+        s.hints = [HintRecord(**h) if isinstance(h, dict) else h for h in s.hints]
+        s.level_history = [tuple(x) for x in s.level_history]
+        return s
 
     def __post_init__(self):
         if not self.level_history:
@@ -125,6 +168,17 @@ class SessionStore:
                 await self._redis.set(f"lcs:session:{s.id}", s.to_json(), ex=7 * 24 * 3600)
             except Exception:
                 pass
+
+    async def get(self, session_id: str) -> Session | None:
+        """The live session, rebuilt from Redis if this process restarted (EC-7.9, AC-7.2)."""
+        if session_id in self._mem:
+            return self._mem[session_id]
+        data = await self.load_raw(session_id)
+        if not data:
+            return None
+        s = Session.from_dict(data)
+        self._mem[s.id] = s
+        return s
 
     async def load_raw(self, session_id: str) -> dict | None:
         if session_id in self._mem:
