@@ -16,6 +16,8 @@ export { Roadmap } from "./components/Roadmap";
 export type { RoadmapProps } from "./components/Roadmap";
 export { STOPS, ROUTES, PROGRAMMES, EMPTY_PROGRESS, statesOf, hereOf, cycleConcept, recordInterview } from "./roadmap";
 export type { ConceptState, ProgrammeId, Progress, Stop, StopState } from "./roadmap";
+export { listProblems, openRemoteRound } from "./remote";
+export type { ProblemSummary, RemoteRound, SubmitResult } from "./remote";
 export { createMockJudge, runTests, workerExec } from "./runner";
 export { createMockAssistant, summariseAssist } from "./assist";
 export type { AssistSummary } from "./assist";

@@ -26,6 +26,12 @@ export default defineConfig({
     // Core's own React would otherwise be a second copy next to this app's.
     dedupe: ["react", "react-dom"],
   },
-  server: { port: 5207, strictPort: true, fs: { allow: [resolve(here, "../../..")] } },
+  server: {
+    port: 5207,
+    strictPort: true,
+    fs: { allow: [resolve(here, "../../..")] },
+    // M07's own backend (PORTS.txt: 8100 + module number), for `?backend=on`.
+    proxy: { "/v1/coding": { target: "http://127.0.0.1:8107", changeOrigin: true } },
+  },
   preview: { port: 5207 },
 });

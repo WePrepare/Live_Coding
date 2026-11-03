@@ -19,6 +19,7 @@ import { LiveCodingDrawer } from "./components/LiveCodingDrawer";
 import { Roadmap } from "./components/Roadmap";
 import { EMPTY_PROGRESS, recordInterview, type ProgrammeId, type Progress } from "./roadmap";
 import { standaloneRequest } from "./questions";
+import { openRemoteRound, type RemoteRound, type SubmitResult } from "./remote";
 import type { CodingEvent, CodingRequest } from "./types";
 import { AppShell } from "./ui/AppShell";
 import { Icon } from "./ui/Icon";
@@ -139,12 +140,45 @@ function RoadmapPage() {
   );
 }
 
+/** A real round on M07's backend: `/?backend=on&problem=two-sum`. The backend holds the problem, the tests and the sandbox. */
+function RemotePage() {
+  const params = new URLSearchParams(window.location.search);
+  const [round, setRound] = useState<RemoteRound | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  useEffect(() => {
+    let alive = true;
+    openRemoteRound("", params.get("problem") ?? "two-sum")
+      .then((r) => alive && setRound(r))
+      .catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (error) return <p className="panel p-6 text-sm text-ink-soft">{error} Start the backend on :8107 and reload.</p>;
+  if (!round) return <p className="panel p-6 text-sm text-ink-soft">Starting a round…</p>;
+  return (
+    <>
+      <LiveCoding
+        request={round.request}
+        judge={round.judge}
+        onSubmit={({ language, code }) => void round.submit(language, code).then(setResult).catch((e: Error) => setError(e.message))}
+      />
+      {result && (
+        <pre className="panel mt-4 overflow-auto p-4 text-xs text-ink-soft" data-testid="report">
+          {JSON.stringify({ status: result.status, retry: result.retry, total: (result.report as { total?: number } | undefined)?.total, breakdown: (result.report as { breakdown?: unknown } | undefined)?.breakdown }, null, 2)}
+        </pre>
+      )}
+    </>
+  );
+}
+
 const view = new URLSearchParams(window.location.search).get("view");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppShell title={view === "roadmap" ? "DSA roadmap" : demo ? "Mock interview" : "Live coding"}>
-      {view === "roadmap" ? <RoadmapPage /> : demo ? <DemoInterview /> : <LiveCoding request={assistedPage ? { ...standaloneRequest, mode: "ai_assisted" } : standaloneRequest} />}
+      {view === "roadmap" ? <RoadmapPage /> : new URLSearchParams(window.location.search).get("backend") ? <RemotePage /> : demo ? <DemoInterview /> : <LiveCoding request={assistedPage ? { ...standaloneRequest, mode: "ai_assisted" } : standaloneRequest} />}
     </AppShell>
   </StrictMode>,
 );

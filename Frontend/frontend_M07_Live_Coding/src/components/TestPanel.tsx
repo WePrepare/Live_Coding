@@ -177,7 +177,7 @@ export function TestPanel({
         <li className="flex items-center justify-between px-5 py-3 text-sm">
           <span className="font-medium text-ink">Hidden tests</span>
           <span className="text-ink-soft" aria-live="polite">
-            {summary
+            {summary && summary.hiddenTotal > 0
               ? `${summary.hiddenPassed} of ${summary.hiddenTotal} passed`
               : `${hiddenCount} run after these, and are only counted`}
           </span>
