@@ -150,25 +150,27 @@ def build_program(lang: str, code: str, fn: str, params: list, tests: list[dict]
     if lang == "python":
         stdin = codegen.json_payload(nonce, mode, name, code, tests)
         files = {"harness.py": codegen.PY_HARNESS}
-        run = "ulimit -s 16384\npython3 -I -S -X utf8 harness.py < input.txt\n"
+        run = f"ulimit -s 16384\necho '{nonce}RUN'\npython3 -I -S -X utf8 harness.py < input.txt\n"
     elif lang == "javascript":
         stdin = codegen.json_payload(nonce, mode, name, code, tests)
         files = {"harness.js": codegen.JS_HARNESS}
-        run = "ulimit -s 16384\nnode --stack-size=8000 --max-old-space-size=160 harness.js < input.txt\n"
+        run = f"ulimit -s 16384\necho '{nonce}RUN'\nnode --stack-size=8000 --max-old-space-size=160 harness.js < input.txt\n"
     elif lang == "java":
         stdin = codegen.line_payload(nonce, mode, tests)
         files = {"Main.java": codegen.java_program(code, fn, params)}
         run = (f"javac -J-Xmx160m -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 -J-XX:CICompilerCount=1 "
                f"-encoding UTF-8 -nowarn -d . Main.java 2> ce.txt || {{ echo '{nonce}COMPILE'; head -c 16000 ce.txt; exit 0; }}\n"
+               f"echo '{nonce}RUN'\n"
                "java -Xmx160m -Xss16m -XX:+UseSerialGC -XX:CICompilerCount=2 -XX:-UsePerfData -cp . Main < input.txt\n")
     elif lang == "cpp":
         stdin = codegen.line_payload(nonce, mode, tests)
         files = {"prog.cpp": codegen.cpp_program(code, fn, params)}
         run = (f"g++ -std=c++20 -O2 -pipe -pthread -o prog prog.cpp 2> ce.txt || {{ echo '{nonce}COMPILE'; head -c 16000 ce.txt; exit 0; }}\n"
-               "ulimit -s 16384\n./prog < input.txt\n")
+               f"ulimit -s 16384\necho '{nonce}RUN'\n./prog < input.txt\n")
     else:
         raise ValueError(f"language {lang} is not executed")
-    # START tells the runner the program is up: the wall clock starts there, not at `docker exec`
+    # START: the container is up. RUN: compilation is done and the program starts — the wall
+    # clock starts there, so neither a slow docker daemon nor a cold compile eats the student's time.
     body = "\n".join([f"echo '{nonce}START'", run.rstrip("\n"), f"echo '{nonce}EXIT' $?",
                       f"echo '{nonce}MEM' $(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"])
     files["input.txt"] = stdin
@@ -286,8 +288,7 @@ def parse_output(prog: Program, raw: str, tests: list[dict], signature: str) -> 
 def _wall_ms(tests: list[dict], mode: str, lang: str) -> int:
     if mode == "bench":
         return config.SCALING_CAP_MS
-    compile_ms = {"java": 2500, "cpp": 2500}.get(lang, 0)
-    return int(min(config.WALL_MS, compile_ms + 1500 + sum(t["limit_ms"] for t in tests)))
+    return int(min(config.WALL_MS, 1500 + sum(t["limit_ms"] for t in tests)))
 
 
 # --------------------------------------------------------------------------- docker
@@ -466,26 +467,42 @@ async def _run_docker(prog: Program, wall_ms: int, cold: bool = False) -> tuple[
         await proc.wait()
 
     start_marker = (prog.nonce + "START").encode()
-    started = asyncio.Event()
+    run_marker = (prog.nonce + "RUN").encode()
+    compile_marker = (prog.nonce + "COMPILE").encode()
+    started, running = asyncio.Event(), asyncio.Event()
     real_tap = prog.tap
 
     def tap(chunk: bytes) -> None:
         if not started.is_set() and start_marker in buf:
             started.set()
+        if not running.is_set() and (run_marker in buf or compile_marker in buf):
+            running.set()
         real_tap(chunk)
     prog.tap = tap
 
     killed = False
     task = asyncio.create_task(pump())
+
+    async def phase(event: asyncio.Event, timeout: float) -> bool:
+        waiter = asyncio.create_task(event.wait())
+        await asyncio.wait({task, waiter}, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        waiter.cancel()
+        return event.is_set() or task.done()
+
     try:
         # 1) container start-up: its own allowance, so a slow docker daemon never eats the program's budget
-        waiter = asyncio.create_task(started.wait())
-        await asyncio.wait({task, waiter}, timeout=config.SANDBOX_STARTUP_S, return_when=asyncio.FIRST_COMPLETED)
-        waiter.cancel()
-        if not started.is_set() and not task.done():
+        if not await phase(started, config.SANDBOX_STARTUP_S):
             task.cancel()
+            _bg(_docker_stop_now(name))
             _bg(_docker_kill(name, proc))
             return "", f"the sandbox container didn't start within {config.SANDBOX_STARTUP_S:.0f}s"
+        # 1b) compilation (Java / C++): its own limit, reported as a compile problem
+        if not await phase(running, config.COMPILE_S):
+            task.cancel()
+            await _docker_stop_now(name)
+            _bg(_docker_kill(name, proc))
+            return (f"{prog.nonce}COMPILE\nCompilation took longer than {config.COMPILE_S:.0f} seconds. "
+                    "Very large templates or constant expressions can do this; simplify and try again."), None
         # 2) the program itself: killed at the wall-clock limit (EC-7.1)
         if not task.done():
             await asyncio.wait_for(asyncio.shield(task), timeout=wall_ms / 1000)

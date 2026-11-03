@@ -55,6 +55,7 @@ JUDGE_WORKERS = int(_env("JUDGE_WORKERS", "8"))              # §11: 8 judge wor
 SANDBOX_POOL = int(_env("SANDBOX_POOL", "8"))                # warm single-use containers (docker runner)
 SANDBOX_POOL_TTL_S = 1800
 SANDBOX_STARTUP_S = float(_env("SANDBOX_STARTUP_S", "20"))  # container start-up, separate from WALL_MS
+COMPILE_S = float(_env("SANDBOX_COMPILE_S", "15"))           # javac / g++ limit, separate from WALL_MS
 SANDBOX_POOL_WAIT_S = 30.0                                   # a starved run waits for a warm container
 
 IDLE_CHECK_SECONDS = 5
