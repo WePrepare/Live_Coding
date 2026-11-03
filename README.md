@@ -204,3 +204,20 @@ the scaling runs. Then run `scripts/calibrate.py` and the test suite:
   server-side observation and later peer modes, and is deferred (see the TODO).
 - **Concepts are a fixed lexicon**, not embeddings: offline and inspectable, but narrower.
 - **6 problems**, not the 10 the integration test plan names.
+
+## The React screen (`ui/`)
+
+`ui/` is the same coding screen as a React module, the one the platform shell mounts at `/code`. It has the editor
+themes, the test panel and the interviewer card, and it talks to this backend's `/v1/coding` API (`ui/src/remote.ts`):
+the backend keeps the problem, the hidden tests and the sandbox; the screen only sends code and shows what comes back.
+`frontend/index.html` is unchanged and still works on its own.
+
+It also holds a DSA route map (`/?view=roadmap`) and the interview and AI-assisted variants. See `ui/README.md`.
+
+```bash
+cd ui && npm install
+npm run dev            # http://localhost:5207 ; /?backend=on&problem=two-sum runs a real round
+npm test && npm run typecheck
+```
+
+The shell reads it as source from `Live_Coding/ui` (see the shell's `vite.config.ts`).

@@ -1,0 +1,24 @@
+/*
+  M07 — Live Coding · design layer.
+
+  There is none of its own. The platform shell owns the palette outright (see
+  the top of its theme.css for why), so this module imports it and styles itself
+  only with the token utilities it defines — bg-surface, text-ink, border-line,
+  bg-brand, rounded-panel. Change a value in the shell and this screen follows,
+  in light and dark, with nothing edited here.
+
+  WHICH shell: the newest design lives in the `run/Platform_Shell` worktree
+  (branch run/figma — light by default, black dark mode with mint green, the
+  accent and theme pickers). Platform_Shell/ on main still carries the older
+  palette. When run/figma merges, this is the one line that changes:
+
+      @import "../../../../Platform_Shell/src/theme.css";
+
+  One import, on purpose: the shell's stylesheet pulls in @ai/core's itself, and
+  Tailwind v4 only generates utilities from a single entry graph (the same trap
+  M06's theme.css documents).
+*/
+@import "../../../../run/Platform_Shell/src/theme.css";
+
+/* Tailwind sees only the importing project's sources by default. */
+@source "../";
