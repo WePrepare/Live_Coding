@@ -15,12 +15,14 @@ import json
 import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect, WebSocketException
+from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect,
+                     WebSocketException)
 from starlette.requests import HTTPConnection
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import engine as engines
+from . import m04_report
 from .languages import LANGUAGES
 from .problems import PROBLEMS, get_problem
 from .sandbox import can_execute, runner_name
@@ -125,14 +127,18 @@ async def problem(question_id: str, language: str = "python"):
 
 
 @router.post("/turns")
-async def create_turn(body: TurnCreate):
-    """Starts a coding turn. On the platform M6 owns this; here it is the local stand-in."""
+async def create_turn(body: TurnCreate, request: Request):
+    """Starts a coding turn. On the platform M6 owns this; here it is the local stand-in.
+
+    The signed-in student, when the shell sends one, is kept on the round so a submit can
+    be recorded in M04 (m04_report.py, 2026-11-22). Anonymous rounds work as before."""
     p = get_problem(body.question_id)
     if not p:
         raise HTTPException(404, "Unknown problem.")
     _check_language(body.language)
     s = Session(problem_id=p.id, declared_level=body.level, code=p.stub(body.language),
-                language=body.language, mode=body.mode)
+                language=body.language, mode=body.mode,
+                candidate_id=m04_report.student_of(dict(request.headers)))
     s.last_structure = engines.structure_hash(s.code, s.language, p.function_name)
     s.snapshot(s.code, s.language, 0)
     engines.register(s, p)
@@ -193,12 +199,25 @@ async def run(turn_id: str, body: SourceBody, request: Request):
 
 
 @router.post("/{turn_id}/submit")
-async def submit(turn_id: str, body: SubmitBody):
+async def submit(turn_id: str, body: SubmitBody, background: BackgroundTasks):
     """Final submit. Hidden results go to the report only (open decision 2). A compile error
     returns {status: compile_error, retry: true} and the round stays open (FR-7.12)."""
     _check_language(body.language)
     eng = await _engine(turn_id)
-    return await eng.submit(body.language, body.source, gave_up=body.gave_up)
+    was_submitted = eng.session.submitted
+    out = await eng.submit(body.language, body.source, gave_up=body.gave_up)
+    # The round on the student's record (good_and_bads #17), once, after the
+    # response: M04 being down never touches the result.
+    if out.get("status") == "submitted" and not was_submitted:
+        background.add_task(
+            m04_report.report,
+            candidate_id=eng.session.candidate_id,
+            turn_id=eng.session.id,
+            source=body.source,
+            approach_concepts=list(eng.problem.approach_concepts),
+            final=out.get("report") or {},
+        )
+    return out
 
 
 @router.post("/{turn_id}/tests")
