@@ -135,7 +135,25 @@ class _TimeLimit(BaseException):
 def _alarm(signum, frame):
     raise _TimeLimit()
 
-signal.signal(signal.SIGALRM, _alarm)
+if hasattr(signal, "SIGALRM"):
+    signal.signal(signal.SIGALRM, _alarm)
+    def _timer(seconds):
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+else:
+    # Windows has no SIGALRM (the local runner on a developer laptop): a timer thread raises
+    # _TimeLimit inside the main thread instead. The Docker sandbox is Linux and uses the signal.
+    import threading, ctypes
+    _main_id, _pending = threading.get_ident(), [None]
+    def _fire():
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(_main_id), ctypes.py_object(_TimeLimit))
+    def _timer(seconds):
+        if _pending[0] is not None:
+            _pending[0].cancel()
+            _pending[0] = None
+        if seconds > 0:
+            _pending[0] = threading.Timer(seconds, _fire)
+            _pending[0].daemon = True
+            _pending[0].start()
 sys.setrecursionlimit(20000)
 _ns = {"__name__": "__solution__"}
 
@@ -147,12 +165,12 @@ except SyntaxError as e:
     sys.exit(0)
 
 try:
-    signal.setitimer(signal.ITIMER_REAL, 2.0)
+    _timer(2.0)
     with contextlib.redirect_stdout(_cap), contextlib.redirect_stderr(_cap):
         exec(_compiled, _ns)
-    signal.setitimer(signal.ITIMER_REAL, 0)
+    _timer(0)
 except BaseException as e:
-    signal.setitimer(signal.ITIMER_REAL, 0)
+    _timer(0)
     if isinstance(e, _TimeLimit):
         _emit({"kind": "load_error", "error": {"type": "TimeoutError",
                "message": "top-level code ran for more than 2 seconds (infinite loop outside the function?)", "line": None}})
@@ -170,14 +188,14 @@ if not callable(_fn):
 
 def _call(t):
     args = copy.deepcopy(t["args"])
-    signal.setitimer(signal.ITIMER_REAL, t["limit_ms"] / 1000.0)
+    _timer(t["limit_ms"] / 1000.0)
     start = time.perf_counter()
     try:
         with contextlib.redirect_stdout(_cap), contextlib.redirect_stderr(_cap):
             got = _fn(*args)
         return got, (time.perf_counter() - start) * 1000
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
+        _timer(0)
 
 for t in _payload["tests"]:
     try:
