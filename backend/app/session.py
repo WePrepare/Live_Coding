@@ -62,6 +62,7 @@ class Session:
     # ---- M07 turn state
     language: str = "python"
     mode: str = "practice"                      # practice | mock (open decision 3: live buffer probes)
+    candidate_id: str | None = None             # the signed-in student (2026-11-22): M04 reporting
     token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     events: list[dict] = field(default_factory=list)          # coalesced EditEvents (paste text dropped)
     received_seqs: list[int] = field(default_factory=list)

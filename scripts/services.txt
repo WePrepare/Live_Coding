@@ -1,0 +1,23 @@
+#==============================================================================
+#  SERVICE TABLE  -  the only file you edit to add a service.
+#
+#  Pipe-delimited. Blank lines and lines starting with # are ignored.
+#  Fields are trimmed, so line them up however you like.
+#
+#    id        stable key. Also the PID file name: .run\<id>.pid
+#              Prefix by module (m07-*) - start_coding.bat filters on it.
+#    label     tab title, and the name in the control tab's table
+#    cwd       working directory, relative to the repo root
+#    requires  path (relative to cwd) that must exist, or the service is
+#              reported MISSING and skipped instead of failing in a dead tab
+#    command   what runs. Passed to cmd.exe, so batch syntax is fine.
+#              NEVER hardcode a port here that PORTS.txt does not reserve.
+#    url       what to print for a human. Blank = nothing to open.
+#    health    path probed for readiness. Blank = fall back to a port check.
+#
+#  Ports come from PORTS.txt: M07 is API 8107, web 5207.
+#==============================================================================
+
+# id    | label   | cwd     | requires                 | command                                                      | url                    | health
+m07-api | M07 API | backend | .venv\Scripts\python.exe | .venv\Scripts\python.exe -m uvicorn app.main:app --port 8107 | http://127.0.0.1:8107  | /api/health
+m07-web | M07 Web | ui      | node_modules             | npm run dev                                                  | http://localhost:5207/ |

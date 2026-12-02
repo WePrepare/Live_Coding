@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from . import codegen, config
+from . import codegen, config, winjob
 from .languages import LANGUAGES, function_name
 
 log = logging.getLogger("lcs.sandbox")
@@ -579,6 +579,18 @@ def _limits():
     os.setsid()
 
 
+def _interpreter() -> str:
+    """The Python that runs a student's program. On Windows a venv's python.exe
+    is a launcher that starts the real interpreter as a CHILD process, which the
+    job's one-process limit (winjob.py) rightly refuses; the harness needs only
+    the standard library (-I -S), so the base interpreter runs it directly."""
+    if os.name == "nt":
+        base = getattr(sys, "_base_executable", None)
+        if base and os.path.exists(base):
+            return base
+    return sys.executable
+
+
 async def _run_local(prog: Program, wall_ms: int) -> tuple[str, str | None]:
     buf = bytearray()
     timed_out = False
@@ -586,12 +598,29 @@ async def _run_local(prog: Program, wall_ms: int) -> tuple[str, str | None]:
         with open(os.path.join(tmp, "harness.py"), "w") as f:
             f.write(codegen.PY_HARNESS)
         proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-I", "-S", os.path.join(tmp, "harness.py"),
+            _interpreter(), "-I", "-S", os.path.join(tmp, "harness.py"),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, cwd=tmp,
             env={"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
             preexec_fn=_limits if os.name == "posix" else None,
         )
+        # Windows has no preexec_fn: the same ceilings come from a Job Object
+        # (winjob.py, 2026-11-22). Put in place before the payload is written —
+        # the harness reads all of stdin before it runs a line of the student's
+        # code, so none of it runs outside the limits. Refused, not run, if the
+        # kernel will not take them.
+        job = None
+        if winjob.available():
+            try:
+                job = winjob.Job(
+                    proc.pid,
+                    memory_bytes=config.SANDBOX_MEMORY_MB * 1024 * 1024 * 2,
+                    cpu_seconds=int(config.WALL_MS / 1000) + 1,
+                )
+            except winjob.LimitsUnavailable as exc:
+                proc.kill()
+                await proc.wait()
+                return "", f"sandbox_limits: {exc}"
 
         async def feed_and_read():
             proc.stdin.write(prog.stdin.encode())
@@ -614,6 +643,8 @@ async def _run_local(prog: Program, wall_ms: int) -> tuple[str, str | None]:
                 except Exception:
                     proc.kill()
                 await proc.wait()
+            if job is not None:
+                job.close()
     out = buf.decode("utf-8", "replace")
     return (out + f"\n{prog.nonce}WALL\n") if timed_out else out, None
 

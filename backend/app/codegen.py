@@ -85,7 +85,7 @@ def line_payload(nonce: str, mode: str, tests: list[dict]) -> str:
 # --------------------------------------------------------------------------- python
 
 PY_HARNESS = r'''
-import sys, json, io, time, signal, traceback, copy, contextlib
+import sys, json, io, time, signal, traceback, copy, contextlib, threading, _thread
 
 _payload = json.loads(sys.stdin.read())
 _nonce = _payload["nonce"]
@@ -135,25 +135,32 @@ class _TimeLimit(BaseException):
 def _alarm(signum, frame):
     raise _TimeLimit()
 
-if hasattr(signal, "SIGALRM"):
-    signal.signal(signal.SIGALRM, _alarm)
-    def _timer(seconds):
+# Per-test time limits. SIGALRM is POSIX only: on Windows the harness died
+# on its first line and no test ever ran (2026-11-22). There a timer thread
+# interrupts the main thread instead, through the same handler.
+_HAS_ALARM = hasattr(signal, "SIGALRM")
+_armed = [None]
+
+def _arm(seconds):
+    if _HAS_ALARM:
         signal.setitimer(signal.ITIMER_REAL, seconds)
-else:
-    # Windows has no SIGALRM (the local runner on a developer laptop): a timer thread raises
-    # _TimeLimit inside the main thread instead. The Docker sandbox is Linux and uses the signal.
-    import threading, ctypes
-    _main_id, _pending = threading.get_ident(), [None]
-    def _fire():
-        ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(_main_id), ctypes.py_object(_TimeLimit))
-    def _timer(seconds):
-        if _pending[0] is not None:
-            _pending[0].cancel()
-            _pending[0] = None
-        if seconds > 0:
-            _pending[0] = threading.Timer(seconds, _fire)
-            _pending[0].daemon = True
-            _pending[0].start()
+        return
+    token = object()
+    def fire():
+        if _armed[0] is token:
+            _thread.interrupt_main()
+    timer = threading.Timer(seconds, fire)
+    timer.daemon = True
+    _armed[0] = token
+    timer.start()
+
+def _disarm():
+    if _HAS_ALARM:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    else:
+        _armed[0] = None
+
+signal.signal(signal.SIGALRM if _HAS_ALARM else signal.SIGINT, _alarm)
 sys.setrecursionlimit(20000)
 _ns = {"__name__": "__solution__"}
 
@@ -165,12 +172,12 @@ except SyntaxError as e:
     sys.exit(0)
 
 try:
-    _timer(2.0)
+    _arm(2.0)
     with contextlib.redirect_stdout(_cap), contextlib.redirect_stderr(_cap):
         exec(_compiled, _ns)
-    _timer(0)
+    _disarm()
 except BaseException as e:
-    _timer(0)
+    _disarm()
     if isinstance(e, _TimeLimit):
         _emit({"kind": "load_error", "error": {"type": "TimeoutError",
                "message": "top-level code ran for more than 2 seconds (infinite loop outside the function?)", "line": None}})
@@ -188,14 +195,14 @@ if not callable(_fn):
 
 def _call(t):
     args = copy.deepcopy(t["args"])
-    _timer(t["limit_ms"] / 1000.0)
+    _arm(t["limit_ms"] / 1000.0)
     start = time.perf_counter()
     try:
         with contextlib.redirect_stdout(_cap), contextlib.redirect_stderr(_cap):
             got = _fn(*args)
         return got, (time.perf_counter() - start) * 1000
     finally:
-        _timer(0)
+        _disarm()
 
 for t in _payload["tests"]:
     try:
