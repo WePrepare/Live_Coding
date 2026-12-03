@@ -8,4 +8,4 @@ tree-sitter-java>=0.23
 tree-sitter-cpp>=0.23
 tree-sitter-javascript>=0.23
 # The platform's shared wiring: the service secret M04 checks on every write (m04_report.py).
-ai-core @ git+https://github.com/MNEMOS-PREP/Platform_Core@v0.43.1#subdirectory=python
+ai-core @ git+https://github.com/WePrepare/Platform_Core@v0.43.1#subdirectory=python
