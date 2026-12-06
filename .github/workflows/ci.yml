@@ -1,0 +1,60 @@
+# Every push to main and every pull request: backend tests, the company index check, and the UI typecheck and tests.
+# No API key and no Docker image: sandbox tests skip without the image.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · pytest + company index
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (ai-core comes from the private Platform_Core, so it needs READ_TOKEN)
+        env:
+          READ_TOKEN: ${{ secrets.READ_TOKEN }}
+        run: |
+          if [ -n "$READ_TOKEN" ]; then
+            git config --global url."https://x-access-token:${READ_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+          pip install -r requirements.txt pytest
+          git config --global --remove-section url."https://x-access-token:${READ_TOKEN}@github.com/" 2>/dev/null || true
+      - run: python scripts/import_company_index.py --check
+      - run: python -m pytest -q
+
+  ui:
+    name: UI · typecheck + tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      # No build here: ui/src/ui/theme.css imports Platform_Shell's theme, so `vite build` only works inside the shell workspace.
+      - run: npm test
