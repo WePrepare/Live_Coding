@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "companies": {
+    "Adobe": {
+      "focus": "Sorting and searching.",
+      "problems": [
+        "binary-search",
+        "merge-intervals"
+      ]
+    },
+    "Amazon": {
+      "focus": "Sliding window, heaps and graph search.",
+      "problems": [
+        "two-sum",
+        "longest-unique-substring",
+        "merge-intervals"
+      ]
+    },
+    "Apple": {
+      "focus": "Dynamic programming and divide and conquer.",
+      "problems": [
+        "max-subarray",
+        "binary-search"
+      ]
+    },
+    "Bloomberg": {
+      "focus": "Stacks, strings and hashing.",
+      "problems": [
+        "valid-parentheses",
+        "longest-unique-substring"
+      ]
+    },
+    "Facebook": {
+      "focus": "Recursion, graphs and bit tricks.",
+      "problems": [
+        "two-sum",
+        "valid-parentheses",
+        "merge-intervals"
+      ]
+    },
+    "Goldman Sachs": {
+      "focus": "Arrays, hashing and strings.",
+      "problems": [
+        "two-sum",
+        "valid-parentheses"
+      ]
+    },
+    "Google": {
+      "focus": "Backtracking, dynamic programming and interval problems.",
+      "problems": [
+        "merge-intervals",
+        "longest-unique-substring",
+        "binary-search"
+      ]
+    },
+    "LinkedIn": {
+      "focus": "Two pointers and sliding window.",
+      "problems": [
+        "longest-unique-substring",
+        "two-sum"
+      ]
+    },
+    "Microsoft": {
+      "focus": "Binary search, greedy and array basics.",
+      "problems": [
+        "two-sum",
+        "valid-parentheses",
+        "max-subarray"
+      ]
+    }
+  }
+}

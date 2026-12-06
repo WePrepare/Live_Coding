@@ -1,0 +1,23 @@
+company,problem_id,source,focus
+Google,merge-intervals,weprepare-curated,"Backtracking, dynamic programming and interval problems."
+Google,longest-unique-substring,weprepare-curated,
+Google,binary-search,weprepare-curated,
+Microsoft,two-sum,weprepare-curated,"Binary search, greedy and array basics."
+Microsoft,valid-parentheses,weprepare-curated,
+Microsoft,max-subarray,weprepare-curated,
+Amazon,two-sum,weprepare-curated,"Sliding window, heaps and graph search."
+Amazon,longest-unique-substring,weprepare-curated,
+Amazon,merge-intervals,weprepare-curated,
+Facebook,two-sum,weprepare-curated,"Recursion, graphs and bit tricks."
+Facebook,valid-parentheses,weprepare-curated,
+Facebook,merge-intervals,weprepare-curated,
+Apple,max-subarray,weprepare-curated,"Dynamic programming and divide and conquer."
+Apple,binary-search,weprepare-curated,
+Adobe,binary-search,weprepare-curated,"Sorting and searching."
+Adobe,merge-intervals,weprepare-curated,
+Goldman Sachs,two-sum,weprepare-curated,"Arrays, hashing and strings."
+Goldman Sachs,valid-parentheses,weprepare-curated,
+Bloomberg,valid-parentheses,weprepare-curated,"Stacks, strings and hashing."
+Bloomberg,longest-unique-substring,weprepare-curated,
+LinkedIn,longest-unique-substring,weprepare-curated,"Two pointers and sliding window."
+LinkedIn,two-sum,weprepare-curated,
