@@ -1,4 +1,4 @@
-# Every push to main and every pull request: backend tests, the company index check, and the UI package.
+# Every push to main and every pull request: backend tests, the company index check, and the UI typecheck and tests.
 # No API key and no Docker image: sandbox tests skip without the image.
 name: CI
 
@@ -43,7 +43,7 @@ jobs:
       - run: python -m pytest -q
 
   ui:
-    name: UI · typecheck + tests + build
+    name: UI · typecheck + tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -56,5 +56,5 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run typecheck
+      # No build here: ui/src/ui/theme.css imports Platform_Shell's theme, so `vite build` only works inside the shell workspace.
       - run: npm test
-      - run: npm run build
