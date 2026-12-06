@@ -178,6 +178,7 @@ table.tbl td,table.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;te
 <header class="top">
   <div class="mark">Live<span>code</span></div>
   <div class="setup" id="setup">
+    <select id="companySel" aria-label="Company" hidden></select>
     <select id="problemSel" aria-label="Problem"></select>
     <select id="levelSel" aria-label="Your level">
       <option value="beginner">Beginner</option>
@@ -861,8 +862,18 @@ if (innerWidth < 768) gate();
 fetch("/api/health").then(r => r.json()).then(h => {
   if (h.executes && !Object.values(h.executes).some(Boolean)) banner("Can't run code right now. I'll read your code instead, and the report will say so.");
 }).catch(() => {});     // §8: coding rounds are excluded on small screens
-fetch(`${API}/problems`).then(r => r.json()).then(async ps => {
+async function loadProblems() {
+  const c = $("#companySel").value;
+  const ps = await fetch(`${API}/problems${c ? "?company=" + encodeURIComponent(c) : ""}`).then(r => r.json());
   $("#problemSel").innerHTML = ps.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.difficulty)})</option>`).join("");
+}
+$("#companySel").addEventListener("change", () => loadProblems().catch(() => status("Can't reach the server. Is the backend running?", true)));
+fetch(`${API}/companies`).then(r => r.json()).then(cs => {      // optional: no companies, no filter
+  if (!cs.length) return;
+  $("#companySel").innerHTML = `<option value="">All companies</option>` + cs.map(c => `<option value="${esc(c.name)}" title="${esc(c.focus)}">${esc(c.name)} (${c.problem_count})</option>`).join("");
+  $("#companySel").hidden = false;
+}).catch(() => {});
+loadProblems().then(async () => {
   if (!(await resume())) (window.requestIdleCallback || setTimeout)(() => loadMonaco());   // warm the editor before the question
 }).catch(() => status("Can't reach the server. Is the backend running?", true));
 </script>
