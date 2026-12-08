@@ -10,8 +10,9 @@ Runners (config.SANDBOX):
           no-new-privileges, Docker's default seccomp profile, killed at the wall-clock limit.
           Optional gVisor via SANDBOX_DOCKER_RUNTIME=runsc. All four languages.
   judge0  self-hosted Judge0 (the spec's first choice for production). All four languages.
-  local   subprocess with rlimits. Python only; for development without Docker.
-  auto    docker if the image is present, else local.
+  local   subprocess with rlimits. Python only. NOT a sandbox: the code has this process's file
+          and network access, so it is used only when asked for by name, for development.
+  auto    docker if the image is present, else nothing is run (reported as "none").
 """
 from __future__ import annotations
 
@@ -704,14 +705,16 @@ def runner_name() -> str:
     if _runner_cache is None:
         mode = config.SANDBOX
         if mode == "auto":
-            mode = "docker" if docker_available() else "local"
+            mode = "docker" if docker_available() else "none"
+            if mode == "none":
+                log.warning("no %s image, so no code will be run (see README, Sandbox)", config.SANDBOX_IMAGE)
         _runner_cache = mode
     return _runner_cache
 
 
 def can_execute(lang: str) -> bool:
     spec = LANGUAGES.get(lang)
-    if not spec or not spec.executed:
+    if not spec or not spec.executed or runner_name() == "none":
         return False
     return runner_name() != "local" or lang == "python"
 
@@ -729,6 +732,8 @@ async def execute(code: str, function: str, tests: list, *, language: str = "pyt
     if not can_execute(language):
         spec = LANGUAGES.get(language)
         why = ("language_not_executed" if spec and not spec.executed
+               else "This server can't run code: the Docker sandbox image isn't available. Build it, or on your "
+                    "own machine only set SANDBOX=local." if runner_name() == "none"
                else f"This server can't run {spec.label if spec else language} (sandbox runner: {runner_name()}).")
         return ExecutionResult(language=language, unavailable=why, runner=runner_name())
 

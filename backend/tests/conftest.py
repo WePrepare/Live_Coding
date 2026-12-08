@@ -6,8 +6,13 @@ os.environ.setdefault("SANDBOX_POOL", "3")     # set before app.config is import
 
 import pytest
 
+from app import config, sandbox
 from app.llm import llm
 from app.sandbox import cleanup_orphans, pool, runner_name
+
+# Tests run only their own code, so without the image they ask for the local runner by name.
+if runner_name() == "none":
+    config.SANDBOX, sandbox._runner_cache = "local", None
 
 # One long-lived event loop for every direct sandbox call, so the warm container pool and the
 # judge queue (both per-loop) are reused across tests instead of rebuilt per asyncio.run().

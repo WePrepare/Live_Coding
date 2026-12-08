@@ -6,9 +6,10 @@ services:
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379/0
-      # The app container has no Docker socket (and shouldn't): use the Python-only local
-      # runner, or point JUDGE0_URL at a Judge0 and set SANDBOX=judge0.
-      SANDBOX: ${SANDBOX_COMPOSE:-local}
+      # The app container has no Docker socket (and shouldn't), so with "auto" no code is run.
+      # To run code, point JUDGE0_URL at a Judge0 and set SANDBOX_COMPOSE=judge0.
+      # SANDBOX_COMPOSE=local runs Python unsandboxed: only where nobody else can reach the app.
+      SANDBOX: ${SANDBOX_COMPOSE:-auto}
     depends_on:
       - redis
     read_only: true

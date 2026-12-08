@@ -38,11 +38,14 @@ uvicorn app.main:app                             # open http://localhost:8000
 ```
 
 With the image present, `SANDBOX=auto` (the default) runs all four languages in one-shot
-containers. Without it, the app falls back to a local subprocess runner that only runs Python,
-and other languages are scored by reading.
+containers. Without it, no code is run and every submission is scored by reading.
 
-`docker compose up --build` still works, but the app container has no Docker socket, so it
-uses the Python-only local runner (or Judge0, if you point `JUDGE0_URL` at one).
+To develop without Docker, put `SANDBOX=local` in `.env`. That runs Python in a plain subprocess
+with **no sandbox**: the code can read your files and use the network. Use it only where you are
+the only user.
+
+`docker compose up --build` still works, but the app container has no Docker socket, so it runs
+no code unless you set `SANDBOX_COMPOSE=judge0` and point `JUDGE0_URL` at a Judge0.
 
 ## What's in a round
 
@@ -109,8 +112,8 @@ Plus `GET /api/health` (what this deployment can run) and `GET /api/module` (the
 |---|---|---|
 | `docker` | One-shot container per run from `lcs-sandbox:1`: no network, read-only root, 64 MB tmpfs, 256 MB memory, pid cap, 1 CPU, uid 10001, no capabilities, no-new-privileges, default seccomp. Optional gVisor (`SANDBOX_DOCKER_RUNTIME=runsc`). | all 4 |
 | `judge0` | Self-hosted Judge0 (implemented, untested here: it needs cgroup v1) | all 4 |
-| `local` | Subprocess with rlimits, for development only | Python |
-| `auto` | `docker` if the image exists, else `local` | |
+| `local` | Subprocess with rlimits and **no sandbox**, for single-user development only | Python |
+| `auto` | `docker` if the image exists, else nothing is run | |
 
 Starting a container takes seconds on some hosts, so the docker runner keeps a small pool
 of pre-started containers. **Each one serves exactly one run and is then destroyed.** The
