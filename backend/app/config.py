@@ -38,7 +38,8 @@ else:
 
 REDIS_URL = _env("REDIS_URL")                 # empty -> in-memory store only
 
-# "auto" | "docker" | "judge0" | "local". auto = docker when the sandbox image exists, else local (Python only).
+# "auto" | "docker" | "judge0" | "local". auto = docker when the sandbox image exists, else no code is run.
+# "local" is not a sandbox: set it only on a machine where you are the only user.
 SANDBOX = _env("SANDBOX", "auto")
 SANDBOX_IMAGE = _env("SANDBOX_IMAGE", "lcs-sandbox:1")
 SANDBOX_DOCKER_RUNTIME = _env("SANDBOX_DOCKER_RUNTIME")      # e.g. "runsc" for gVisor
