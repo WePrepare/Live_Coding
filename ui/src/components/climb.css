@@ -1,0 +1,124 @@
+/*
+ * The climb (Climb.tsx). The scene is a daytime sky in both themes, so its colours are its own; the topic card
+ * laid over it uses the shell's tokens like the rest of the map. Everything is prefixed cl- : the shell already
+ * owns names such as .hit.
+ */
+@property --cl-sky { syntax: "<color>"; inherits: true; initial-value: #e6f1ea; }
+
+.cl { --cl-ink: #171c1a; --cl-soft: #5a625d; --cl-brand: #176b52; --cl-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; overflow: clip; isolation: isolate; border-radius: 20px; min-height: 460px; color: var(--cl-ink);
+  background: linear-gradient(180deg, var(--cl-sky) 0%, #f7f8f2 78%); transition: --cl-sky 0.8s; }
+.cl-scene { position: absolute; inset: 0; overflow: clip; touch-action: none; outline: none; }
+.cl-scene:focus-visible { box-shadow: inset 0 0 0 3px var(--cl-brand); border-radius: 20px; }
+.cl-leaves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cl-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+
+.cl-clouds { position: absolute; inset: 0; pointer-events: none; }
+.cl-cloud { position: absolute; left: 0; top: 0; width: 520px; height: 150px; will-change: transform; }
+.cl-cloud i { position: absolute; display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(ellipse at 30% 62%, #fff 0 24%, transparent 52%), radial-gradient(ellipse at 52% 42%, #fff 0 22%, transparent 48%), radial-gradient(ellipse at 74% 62%, #fff 0 20%, transparent 46%), radial-gradient(ellipse at 50% 68%, rgb(255 255 255 / 0.9) 0 30%, transparent 64%);
+  animation: cl-drift 18s ease-in-out infinite alternate; }
+.cl-near .cl-cloud { opacity: 0.45; }
+@keyframes cl-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+
+.cl-island { position: absolute; }
+.cl-shadow { position: absolute; left: 14%; right: 14%; bottom: -9%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 60 48 / 0.22), transparent); animation: cl-shade 7s ease-in-out infinite; }
+.cl-float { position: absolute; inset: 0; animation: cl-bob 7s ease-in-out infinite; }
+.cl-float > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; user-select: none; }
+.cl-float > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+@keyframes cl-bob { 50% { transform: translateY(-16px); } }
+@keyframes cl-shade { 50% { transform: scale(0.9); opacity: 0.7; } }
+
+.cl-trail-base { fill: none; stroke: #fff; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 4px 3px rgb(40 60 50 / 0.18)); }
+.cl-trail-dots { fill: none; stroke: #a9b6ad; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1 18; animation: cl-march 1.6s linear infinite; }
+.cl-trail-done { fill: none; stroke: var(--rc); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s var(--cl-out) 0.35s; }
+.cl-island.in .cl-trail-done { stroke-dashoffset: 0; }
+.cl-spark { fill: #fff; stroke: var(--rc); stroke-width: 5; opacity: 0; transition: opacity 0.3s 1.6s; }
+.cl-island.in .cl-spark { opacity: 1; }
+@keyframes cl-march { to { stroke-dashoffset: -19; } }
+
+.cl-bridge { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.cl-bridge path { fill: none; stroke-linecap: round; }
+.cl-rope { stroke: #cfd8d0; stroke-width: 7; }
+.cl-beads { stroke: #8fa398; stroke-width: 15; stroke-dasharray: 1 62; animation: cl-march-long 2.4s linear infinite; }
+.cl-bridge.done .cl-beads { stroke: var(--cl-brand); }
+@keyframes cl-march-long { to { stroke-dashoffset: -63; } }
+
+/* topics */
+.cl-node { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.cl-hit { position: absolute; left: -52px; top: -50px; width: 104px; height: 100px; cursor: pointer; }
+.cl-coin { position: absolute; left: -43px; top: -34px; width: 86px; height: 58px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: #fff; box-shadow: 0 11px 0 var(--lip), 0 20px 16px rgb(30 60 48 / 0.22); transition: transform 0.2s var(--cl-out); }
+/* the ring inside a coin fills as concepts are ticked off */
+.cl-coin::before { content: ""; position: absolute; inset: 8px 14px; border-radius: 50%; background: conic-gradient(var(--rc) calc(var(--p) * 1%), #d9ded8 0); }
+.cl-coin::after { content: ""; position: absolute; inset: 14px 22px; border-radius: 50%; background: #fff; }
+.cl-coin svg { position: relative; z-index: 1; width: 40px; height: 40px; fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.cl-node.s-locked .cl-coin::before { background: none; border: 3.5px dashed #a3ada6; }
+.cl-node.s-locked .cl-coin::after { display: none; }
+.cl-node.s-covered .cl-coin { background: var(--rc); }
+.cl-node.s-covered .cl-coin::before, .cl-node.s-covered .cl-coin::after { display: none; }
+.cl-node.s-covered .cl-coin svg { opacity: 1; animation: cl-flip 0.7s var(--cl-out); }
+.cl-node.here .cl-coin { box-shadow: 0 0 0 5px var(--cl-brand), 0 11px 0 5px var(--lip), 0 22px 18px rgb(30 60 48 / 0.26); }
+.cl-halo { position: absolute; left: -58px; top: -34px; width: 116px; height: 78px; border-radius: 50%; border: 4px solid var(--cl-brand); opacity: 0; pointer-events: none; }
+.cl-node.here .cl-halo { animation: cl-halo 2s var(--cl-out) infinite; }
+@keyframes cl-halo { from { opacity: 0.8; transform: scale(0.8); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes cl-flip { from { transform: rotateY(180deg) scale(1.4); } }
+.cl-syl { position: absolute; left: 26px; top: -40px; width: 16px; height: 16px; border-radius: 50%; background: var(--cl-brand); border: 3px solid #fff; pointer-events: none; }
+.cl-label { position: absolute; top: 39px; left: -74px; width: 148px; text-align: center; font-size: 19px; font-weight: 500; line-height: 1.1; pointer-events: none; transition: opacity 0.3s;
+  text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 8px #fff; }
+.cl-label small { display: block; font-size: 14px; color: var(--cl-soft); }
+@media (hover: hover) { .cl-hit:hover ~ .cl-coin { transform: translateY(-9px) scale(1.07); } }
+.cl-node:focus-visible { outline: none; }
+.cl-node:focus-visible .cl-coin { outline: 4px solid var(--cl-ink); outline-offset: 4px; }
+.cl-node.picked .cl-coin { transform: translateY(-9px) scale(1.07); }
+.cl-far .cl-label { opacity: 0; }
+
+/* topics drop into place the first time their island is reached */
+.cl-island:not(.in) .cl-node { visibility: hidden; }
+.cl-island.in .cl-node { animation: cl-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 80ms) backwards; }
+@keyframes cl-drop { from { opacity: 0; transform: translateY(-90px) scale(0.7); } }
+
+.cl-bubble { position: absolute; left: 0; top: 0; width: 116px; pointer-events: none; z-index: 3; transition: transform 0.9s var(--cl-out); }
+.cl-bubble img { display: block; width: 100%; filter: drop-shadow(0 10px 8px rgb(20 50 38 / 0.3)); animation: cl-hover 2.2s ease-in-out infinite; }
+@keyframes cl-hover { 50% { transform: translateY(-14px); } }
+
+.cl-tag { position: absolute; left: 0; top: 0; padding: 8px 20px; border-radius: 99px; font: inherit; font-weight: 600; font-size: 15px; white-space: nowrap; background: #fff; border: 0; cursor: pointer; box-shadow: 0 6px 18px rgb(30 60 48 / 0.16); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.cl-far .cl-tag { opacity: 1; pointer-events: auto; }
+.cl-confetti { position: absolute; left: 0; top: 0; width: 14px; height: 9px; border-radius: 2px; pointer-events: none; z-index: 4; }
+
+/* laid over the scene */
+.cl-title { position: absolute; z-index: 5; left: 18px; top: 18px; max-width: calc(100% - 36px); padding: 14px 20px; border-radius: 18px; background: rgb(255 255 255 / 0.84); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgb(30 60 48 / 0.1); pointer-events: none; }
+.cl-title h1 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cl-soft); }
+.cl-title p { margin: 0; font-size: 13px; }
+.cl-title p b { display: block; font-size: 27px; line-height: 1.25; color: var(--cl-accent); }
+.cl-title p span { color: var(--cl-soft); }
+.cl-bar { height: 7px; margin-top: 9px; border-radius: 9px; background: #e9ece4; overflow: hidden; }
+.cl-bar i { display: block; height: 100%; width: 100%; border-radius: 9px; background: var(--cl-accent); transform-origin: left; transition: transform 0.8s var(--cl-out); }
+.cl-actions { position: absolute; z-index: 5; right: 18px; top: 18px; display: flex; gap: 8px; }
+.cl-rail { position: absolute; z-index: 5; right: 14px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; gap: 4px; }
+.cl-rail button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--cl-soft); cursor: pointer; padding: 5px 2px; }
+.cl-rail span { opacity: 0; translate: 6px 0; pointer-events: none; padding: 3px 10px; border-radius: 99px; background: #fff; transition: opacity 0.2s, translate 0.2s var(--cl-out); }
+.cl-rail:hover span, .cl-rail button:focus-visible span { opacity: 1; translate: 0 0; }
+.cl-rail i { width: 13px; height: 13px; border-radius: 50%; background: var(--rc); transition: transform 0.25s var(--cl-out), box-shadow 0.25s; }
+.cl-rail button[aria-current] i { transform: scale(1.35); box-shadow: 0 0 0 4px rgb(255 255 255 / 0.9); }
+.cl-open .cl-rail { display: none; }
+
+/* what the host has to say, along the bottom, clear of the assistant that floats in the right corner */
+.cl-notice { position: absolute; z-index: 5; left: 18px; right: 120px; bottom: 18px; max-width: 640px; filter: drop-shadow(0 8px 18px rgb(30 60 48 / 0.18)); animation: cl-slide 0.28s var(--cl-out); }
+
+/* the topic card, beside the island */
+.cl-drawer { position: absolute; z-index: 6; right: 12px; top: 12px; bottom: 12px; width: min(408px, 43%); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; background: var(--color-surface); color: var(--color-ink); box-shadow: 0 18px 50px rgb(30 60 48 / 0.24); animation: cl-slide 0.28s var(--cl-out); }
+.cl-drawer .rm-card { margin: 0; border: 0; padding-bottom: 96px; }
+.cl-drawer .rm-ch { flex-wrap: nowrap; }
+.cl-close { position: sticky; z-index: 1; top: 10px; float: right; margin: 10px 10px -40px 0; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--color-surface-sunken); color: var(--color-ink-soft); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+@keyframes cl-slide { from { opacity: 0; transform: translateX(24px); } }
+
+@media (max-width: 760px) {
+  .cl-drawer { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-height: 66%; }
+  .cl-title { left: 10px; top: 10px; padding: 10px 14px; }
+  .cl-title p b { font-size: 20px; }
+  .cl-actions { right: 10px; top: 10px; }
+  .cl-rail span { display: none; }
+}
+@media (max-width: 480px) { .cl-actions { left: 10px; right: auto; top: 128px; } }
+@media (prefers-reduced-motion: reduce) { .cl, .cl *, .cl *::before, .cl *::after { animation: none !important; transition: none !important; } .cl-trail-done { stroke-dashoffset: 0; } }

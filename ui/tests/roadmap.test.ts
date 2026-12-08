@@ -13,6 +13,7 @@ import {
   cycleConcept,
   hereOf,
   interviewOf,
+  interviewScore,
   recordInterview,
   statesOf,
   stopById,
@@ -170,6 +171,24 @@ function requiredOnly(id: string): Progress {
   assert.equal(DETAIL.minimum_spanning_tree.syllabus.aie, undefined, "not in the AI syllabus");
   assert.ok((DETAIL.minimum_spanning_tree.syllabus.cse ?? []).length > 0);
   assert.ok((DETAIL.tries.syllabus.aie ?? []).length > 0 && DETAIL.tries.syllabus.cse === undefined, "tries are taught in AI only");
+}
+
+// The mini interview's score comes from how each question ended.
+{
+  assert.equal(interviewScore({ correct: 3, partial: 2 }), 0.8);
+  assert.equal(interviewScore({ correct: 1, incorrect: 1, vague: 1, unanswered: 1, unsupported: 1 }), 0.2);
+  assert.equal(interviewScore({}), undefined, "nothing judged is not a fail");
+  assert.equal(interviewScore({ not_judged: 4, not_reached: 2 }), undefined, "nor is an interview left early");
+  assert.equal(interviewScore({ correct: 2, not_reached: 3 }), 1, "questions never judged do not count against it");
+
+  // A strong score on a stop whose required concepts are done covers it and moves the student on.
+  const done = covered(["arrays"]);
+  delete done.interview.arrays;
+  assert.equal(statesOf(done).arrays, "current");
+  const passed = recordInterview(done, "arrays", interviewScore({ correct: 2, partial: 1, incorrect: 1 })!);
+  assert.equal(statesOf(passed).arrays, "covered");
+  assert.equal(hereOf(statesOf(passed))?.id, "strings");
+  assert.equal(statesOf(recordInterview(done, "arrays", INTERVIEW_TO_COVER - 0.1)).arrays, "current");
 }
 
 console.log("roadmap ok");

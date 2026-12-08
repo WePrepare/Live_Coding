@@ -135,6 +135,17 @@ export function cycleConcept(progress: Progress, key: string): Progress {
   return { ...progress, concepts: { ...progress.concepts, [key]: next } };
 }
 
+/**
+ * A mini interview's result, 0..1, from how M06 says each question ended: correct counts one, partial a half, and
+ * vague, incorrect, unanswered or unsupported count nothing. M06 gives no number of its own. Undefined when no
+ * question was judged (the interview was left early), so leaving is never recorded as a fail.
+ */
+export function interviewScore(counts: Record<string, number | undefined>): number | undefined {
+  const judged = ["correct", "partial", "vague", "incorrect", "unanswered", "unsupported"].reduce((n, k) => n + (counts[k] ?? 0), 0);
+  if (!judged) return undefined;
+  return ((counts.correct ?? 0) + 0.5 * (counts.partial ?? 0)) / judged;
+}
+
 /** Records a mini interview result. Only counts once the interview is open; the best score is kept. */
 export function recordInterview(progress: Progress, stopId: string, score: number): Progress {
   const stop = TOPICS.find((t) => t.id === stopId);

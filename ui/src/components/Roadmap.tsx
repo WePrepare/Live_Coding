@@ -1,12 +1,14 @@
 /**
  * The DSA route map: routes of stops, every concept inside each stop, what is covered, where the student is.
+ * Two views of the same progress: the climb (Climb.tsx), and the list, which also searches every concept.
  * Display over `roadmap.ts`. The host owns the progress and decides what "practise" and "mini interview" start;
  * without `onChange` the concepts are read-only.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import "./roadmap.css";
 
+import { Climb } from "./Climb";
 import type { Level } from "../concepts";
 import { DETAIL } from "../stopDetail";
 import { SYLLABUS } from "../syllabus";
@@ -39,6 +41,10 @@ export interface RoadmapProps {
   onPractise?: (stop: Stop) => void;
   /** Start the mini interview (a focused M06 session) for a stop. */
   onInterview?: (stop: Stop) => void;
+  /** The page heading, shown above the list. The climb carries its own. */
+  header?: ReactNode;
+  /** Something the host has to say about the map, such as how a mini interview went. Shown in both views. */
+  notice?: ReactNode;
 }
 
 const ROUTE_COLOURS = ["#1d9e75", "#378add", "#ba7517", "#0f6e56", "#7f77dd", "#d85a30"];
@@ -69,12 +75,22 @@ function Mark({ text, q }: { text: string; q: string }) {
   );
 }
 
-export function Roadmap({ progress, onChange, programme, onProgramme, onPractise, onInterview }: RoadmapProps) {
+export function Roadmap({ progress, onChange, programme, onProgramme, onPractise, onInterview, header, notice }: RoadmapProps) {
   const states = useMemo(() => statesOf(progress), [progress]);
   const here = hereOf(states);
   const [picked, setPicked] = useState<string | null>(null);
   const [level, setLevel] = useState<Level | "">("");
   const [query, setQuery] = useState("");
+  // A phone is too narrow to read an island's topics, so it starts on the list.
+  const [view, setView] = useState<"climb" | "list">(() => (typeof window !== "undefined" && window.innerWidth < 600 ? "list" : "climb"));
+  /** The topic whose card is open over the climb. */
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open]);
   const q = query.trim().toLowerCase();
   const stop = stopById(picked ?? here?.id ?? STOPS[0].id)!;
   const state = states[stop.id];
@@ -113,25 +129,195 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
     setQuery("");
   };
 
-  return (
-    <div className="rm mx-auto max-w-[1040px]">
-      <div className="rm-top">
-        {onProgramme && (
-          <div className="rm-seg" role="group" aria-label="Programme">
-            {PROGRAMMES.map((p) => (
-              <button key={p.id} type="button" aria-pressed={p.id === programme} onClick={() => onProgramme(p.id)}>
-                {p.name}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="rm-seg" role="group" aria-label="Depth">
-          {LEVEL_FILTERS.map((f) => (
-            <button key={f.id} type="button" aria-pressed={f.id === level} onClick={() => setLevel(f.id)}>
-              {f.label}
+  const viewSwitch = (
+    <div className="rm-seg" role="group" aria-label="View">
+      {(["climb", "list"] as const).map((v) => (
+        <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>
+          {v === "climb" ? "Climb" : "List"}
+        </button>
+      ))}
+    </div>
+  );
+
+  const filters = (
+    <>
+      {onProgramme && (
+        <div className="rm-seg" role="group" aria-label="Programme">
+          {PROGRAMMES.map((p) => (
+            <button key={p.id} type="button" aria-pressed={p.id === programme} onClick={() => onProgramme(p.id)}>
+              {p.name}
             </button>
           ))}
         </div>
+      )}
+      <div className="rm-seg" role="group" aria-label="Depth">
+        {LEVEL_FILTERS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={f.id === level} onClick={() => setLevel(f.id)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+
+  const card = (
+    <section className="rm-card" style={{ ["--rc" as string]: rc }} aria-live="polite">
+      <div className="rm-ch">
+        <div className="rm-cring" style={{ ["--p" as string]: (counts.done / counts.total) * 100 }}>
+          <b>{Math.round((counts.done / counts.total) * 100)}%</b>
+        </div>
+        <div>
+          <h2 className="rm-ct">{stop.name}</h2>
+          <div className="rm-tags">
+            <span className="rm-tag">{STATE_LABEL[state]}</span>
+            <span className="rm-tag">
+              {counts.done} of {counts.total} concepts
+            </span>
+            <span className={`rm-tag${inSyllabus(stop.id) ? " syl" : ""}`}>
+              {inSyllabus(stop.id) ? (taught ? `In your syllabus · semester ${taught.sem}` : "In your syllabus") : "Interview prep"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {state === "locked" && (
+        <p style={{ fontSize: 13, color: "var(--color-ink-soft)", margin: "0 0 12px" }}>Opens after {waitingOn(stop, states).join(" and ")} is covered.</p>
+      )}
+
+      <div className="rm-grid">
+        {stop.groups.map((g, gi) => {
+          const all = g.concepts.map((c, ci) => ({ c, key: conceptKey(stop.id, gi, ci) }));
+          const shown = all.filter((x) => !level || x.c.level === level);
+          if (!shown.length) return null;
+          const done = all.filter((x) => progress.concepts[x.key] === 2).length;
+          return (
+            <div key={g.name} className="rm-g">
+              <div className="rm-gt">
+                {g.name}
+                <small>
+                  {done} of {all.length}
+                </small>
+              </div>
+              <div className="rm-gbar">
+                <div style={{ width: `${(done / all.length) * 100}%` }} />
+              </div>
+              <div className="rm-pills">
+                {shown.map(({ c, key }) => {
+                  const v = progress.concepts[key] ?? 0;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={!onChange}
+                      className={`rm-c ${c.level}${v === 2 ? " d" : v === 1 ? " l" : ""}`}
+                      title={c.level[0].toUpperCase() + c.level.slice(1)}
+                      aria-label={`${c.name}, ${c.level}, ${v === 2 ? "done" : v === 1 ? "learning" : "to do"}`}
+                      onClick={() => onChange?.((current) => cycleConcept(current, key))}
+                    >
+                      <i />
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {syllabus.length > 0 && (
+        <div className="rm-sec">
+          <h3>From your syllabus</h3>
+          <ul>
+            {syllabus.map((t) => (
+              <li key={t.from}>
+                <b>{t.from}</b> — {t.items.join("; ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {detail && (
+        <div className="rm-sec">
+          <h3>Practice set</h3>
+          <ol>
+            {detail.practice.map((p) => (
+              <li key={p.title}>
+                {p.title}
+                <span className="lv">{p.level}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {detail && (
+        <div className="rm-sec">
+          <h3>The mini interview asks</h3>
+          <ul>
+            {detail.viva.map((v) => (
+              <li key={v}>{v}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="rm-btns">
+        {onPractise && (
+          <button type="button" className="pri" disabled={state === "locked"} onClick={() => onPractise(stop)}>
+            Practise this topic
+          </button>
+        )}
+        {onInterview && (
+          <button type="button" disabled={!iv.open || state === "covered"} onClick={() => onInterview(stop)}>
+            {iv.weak ? "Mini interview: try again" : "Mini interview"}
+          </button>
+        )}
+      </div>
+      {onInterview && !iv.open && <p style={{ fontSize: 12, color: "var(--color-ink-faint)", margin: "8px 0 0" }}>The mini interview opens after 3 concepts are done.</p>}
+      {iv.weak && <p style={{ fontSize: 12, color: "var(--color-ink-soft)", margin: "8px 0 0" }}>Not quite there yet. Have another go when you are ready.</p>}
+    </section>
+  );
+
+  if (view === "climb") {
+    return (
+      <div className="rm">
+        <Climb
+          progress={progress}
+          states={states}
+          here={here}
+          openId={open}
+          onOpen={(id) => {
+            setPicked(id);
+            setOpen(id);
+          }}
+          colours={ROUTE_COLOURS}
+          inSyllabus={inSyllabus}
+          actions={!open && viewSwitch}
+        >
+          {notice && <div className="cl-notice">{notice}</div>}
+          {open && (
+            <aside className="cl-drawer" aria-label={stop.name}>
+              <button type="button" className="cl-close" aria-label="Close" onClick={() => setOpen(null)}>
+                ×
+              </button>
+              <div className="rm-top" style={{ padding: "12px 16px 0", marginBottom: 0, paddingRight: 52 }}>
+                {filters}
+              </div>
+              {card}
+            </aside>
+          )}
+        </Climb>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rm mx-auto max-w-[1040px]">
+      {header}
+      {notice && <div className="mb-3">{notice}</div>}
+      <div className="rm-top">
+        {viewSwitch}
+        {filters}
         <input className="rm-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search every concept: rotation, lazy, Kahn" aria-label="Search concepts" />
       </div>
 
@@ -207,121 +393,7 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
           {hits.length > 12 && <p style={{ fontSize: 12, color: "var(--color-ink-faint)", margin: "8px 0 0" }}>and {hits.length - 12} more</p>}
         </section>
       ) : (
-        <section className="rm-card" style={{ ["--rc" as string]: rc }} aria-live="polite">
-          <div className="rm-ch">
-            <div className="rm-cring" style={{ ["--p" as string]: (counts.done / counts.total) * 100 }}>
-              <b>{Math.round((counts.done / counts.total) * 100)}%</b>
-            </div>
-            <div>
-              <h2 className="rm-ct">{stop.name}</h2>
-              <div className="rm-tags">
-                <span className="rm-tag">{STATE_LABEL[state]}</span>
-                <span className="rm-tag">
-                  {counts.done} of {counts.total} concepts
-                </span>
-                <span className={`rm-tag${inSyllabus(stop.id) ? " syl" : ""}`}>
-                  {inSyllabus(stop.id) ? (taught ? `In your syllabus · semester ${taught.sem}` : "In your syllabus") : "Interview prep"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {state === "locked" && (
-            <p style={{ fontSize: 13, color: "var(--color-ink-soft)", margin: "0 0 12px" }}>Opens after {waitingOn(stop, states).join(" and ")} is covered.</p>
-          )}
-
-          <div className="rm-grid">
-            {stop.groups.map((g, gi) => {
-              const all = g.concepts.map((c, ci) => ({ c, key: conceptKey(stop.id, gi, ci) }));
-              const shown = all.filter((x) => !level || x.c.level === level);
-              if (!shown.length) return null;
-              const done = all.filter((x) => progress.concepts[x.key] === 2).length;
-              return (
-                <div key={g.name} className="rm-g">
-                  <div className="rm-gt">
-                    {g.name}
-                    <small>
-                      {done} of {all.length}
-                    </small>
-                  </div>
-                  <div className="rm-gbar">
-                    <div style={{ width: `${(done / all.length) * 100}%` }} />
-                  </div>
-                  <div className="rm-pills">
-                    {shown.map(({ c, key }) => {
-                      const v = progress.concepts[key] ?? 0;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          disabled={!onChange}
-                          className={`rm-c ${c.level}${v === 2 ? " d" : v === 1 ? " l" : ""}`}
-                          title={c.level[0].toUpperCase() + c.level.slice(1)}
-                          aria-label={`${c.name}, ${c.level}, ${v === 2 ? "done" : v === 1 ? "learning" : "to do"}`}
-                          onClick={() => onChange?.((current) => cycleConcept(current, key))}
-                        >
-                          <i />
-                          {c.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {syllabus.length > 0 && (
-            <div className="rm-sec">
-              <h3>From your syllabus</h3>
-              <ul>
-                {syllabus.map((t) => (
-                  <li key={t.from}>
-                    <b>{t.from}</b> — {t.items.join("; ")}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {detail && (
-            <div className="rm-sec">
-              <h3>Practice set</h3>
-              <ol>
-                {detail.practice.map((p) => (
-                  <li key={p.title}>
-                    {p.title}
-                    <span className="lv">{p.level}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          {detail && (
-            <div className="rm-sec">
-              <h3>The mini interview asks</h3>
-              <ul>
-                {detail.viva.map((v) => (
-                  <li key={v}>{v}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="rm-btns">
-            {onPractise && (
-              <button type="button" className="pri" disabled={state === "locked"} onClick={() => onPractise(stop)}>
-                Practise this topic
-              </button>
-            )}
-            {onInterview && (
-              <button type="button" disabled={!iv.open || state === "covered"} onClick={() => onInterview(stop)}>
-                {iv.weak ? "Mini interview: try again" : "Mini interview"}
-              </button>
-            )}
-          </div>
-          {onInterview && !iv.open && <p style={{ fontSize: 12, color: "var(--color-ink-faint)", margin: "8px 0 0" }}>The mini interview opens after 3 concepts are done.</p>}
-          {iv.weak && <p style={{ fontSize: 12, color: "var(--color-ink-soft)", margin: "8px 0 0" }}>Not quite there yet. Have another go when you are ready.</p>}
-        </section>
+        card
       )}
     </div>
   );

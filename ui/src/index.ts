@@ -14,7 +14,7 @@ export type { LiveCodingProps } from "./components/LiveCoding";
 export { LiveCodingDrawer } from "./components/LiveCodingDrawer";
 export { Roadmap } from "./components/Roadmap";
 export type { RoadmapProps } from "./components/Roadmap";
-export { STOPS, ROUTES, PROGRAMMES, EMPTY_PROGRESS, statesOf, hereOf, cycleConcept, recordInterview } from "./roadmap";
+export { STOPS, ROUTES, PROGRAMMES, EMPTY_PROGRESS, INTERVIEW_TO_COVER, statesOf, hereOf, countsOf, stopById, cycleConcept, recordInterview, interviewScore } from "./roadmap";
 export type { ConceptState, ProgrammeId, Progress, Stop, StopState } from "./roadmap";
 export { listProblems, openRemoteRound } from "./remote";
 export type { ProblemSummary, RemoteRound, SubmitResult } from "./remote";
