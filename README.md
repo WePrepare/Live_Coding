@@ -79,6 +79,19 @@ no code unless you set `SANDBOX_COMPOSE=judge0` and point `JUDGE0_URL` at a Judg
 No score, complexity or hidden result is shown during the round (§2.3). Coding rounds are
 skipped on screens narrower than 768 px.
 
+## Company practice sets
+
+The platform’s Live coding page (`/code`) supports company, difficulty and topic
+filters. They work together. **Clear filters** restores all 150 problems across 12 topics.
+Choose a company in the problem picker to practice its focus patterns. Select
+`All companies` to restore the full bank. Sets combine curated exercises with
+pattern matches. They don't document questions from actual interviews.
+
+From `backend/`, run `python scripts/derive_pattern_sets.py` to refresh only
+`pattern-match` rows in `app/data/company_problems.csv`. Then run
+`python scripts/import_company_index.py` to rebuild the index and
+`python scripts/import_company_index.py --check` to verify it.
+
 ## API
 
 All under `/v1/coding`. Every route with a `{turn_id}` needs that turn's token, as the
@@ -206,7 +219,7 @@ the scaling runs. Then run `scripts/calibrate.py` and the test suite:
 - **Yjs isn't used yet.** The buffer is a plain string with snapshots; the spec's CRDT is for
   server-side observation and later peer modes, and is deferred (see the TODO).
 - **Concepts are a fixed lexicon**, not embeddings: offline and inspectable, but narrower.
-- **6 problems**, not the 10 the integration test plan names.
+- The 150 problems include 6 originals, 14 in `problems_neetcode.py` and 130 in `app/data/practice.json`. The new bank uses next-index arrays for linked lists, parent or level-order arrays for trees and adjacency matrices for graphs. Its Python references live in `app/practice_refs.py` and the other three languages in `app/data/practice_refs.json`. Problems without a calibration entry use default stress limits until calibrated with Docker.
 
 ## The React screen (`ui/`)
 

@@ -1,0 +1,1692 @@
+[
+  {
+    "fn": "pivot_index",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "prefix sums",
+    "statement": "Return the first index with equal sums strictly to its left and right, or -1.",
+    "hints": [
+      "Which side loses the current item first?",
+      "Start with the full sum on the right. Remove the pivot before comparing.",
+      "At index zero the left sum is zero. Never include the pivot in either side."
+    ]
+  },
+  {
+    "fn": "equal_pairs",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Count index pairs i < j with equal values.",
+    "hints": [
+      "How many pairs does a new occurrence complete?",
+      "Add the prior frequency before incrementing it.",
+      "A third copy adds two pairs, not three."
+    ]
+  },
+  {
+    "fn": "first_unique",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Return the first index whose value occurs exactly once, or -1.",
+    "hints": [
+      "Can a later item invalidate an early candidate?",
+      "Count all frequencies, then scan in original order.",
+      "Return the index, even when the unique value itself is zero."
+    ]
+  },
+  {
+    "fn": "longest_run",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "arrays",
+    "statement": "Find the length of the longest contiguous block of identical readings.",
+    "hints": [
+      "When does a run end?",
+      "Reset to one at a change and keep the maximum.",
+      "Update the best length before moving past the final element."
+    ]
+  },
+  {
+    "fn": "missing_positive",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Find the smallest strictly positive integer absent from the readings.",
+    "hints": [
+      "What upper bound follows from the largest legal value?",
+      "Mark each value, then search from one through the first unused slot.",
+      "Ignore zero. If all 100 positive values occur, the answer is 101."
+    ]
+  },
+  {
+    "fn": "split_count",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "prefix sums",
+    "statement": "Count cuts into two nonempty consecutive parts where the left sum is at least the right sum.",
+    "hints": [
+      "Which cut would leave an empty suffix?",
+      "Transfer one item at a time to the prefix and stop before the final item.",
+      "Compare after moving an item. Equality is a valid cut."
+    ]
+  },
+  {
+    "fn": "closest_repeat",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Return the smallest distance j - i between equal items at i < j, or -1.",
+    "hints": [
+      "Which previous copy can be closest?",
+      "Remember only the most recent index for each value.",
+      "Store index plus one so a match at position zero stays visible."
+    ]
+  },
+  {
+    "fn": "divisible_pairs",
+    "diff": "M",
+    "kind": "target",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Count index pairs i < j whose sum is divisible by k.",
+    "hints": [
+      "What remainder complements r?",
+      "Look up (k - r) modulo k among earlier remainders.",
+      "Remainder zero pairs with itself. Reduce the complement modulo k too."
+    ]
+  },
+  {
+    "fn": "shortest_degree",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Arrays and hashing",
+    "pattern": "hashing",
+    "statement": "Find the shortest contiguous segment whose highest value frequency equals that of the whole array.",
+    "hints": [
+      "What span contains every copy of a frequent value?",
+      "Track first positions and counts. Break ties by the shorter span.",
+      "When a new frequency record appears, discard the old shorter length."
+    ]
+  },
+  {
+    "fn": "peak_window",
+    "diff": "E",
+    "kind": "width",
+    "topic": "Two pointers and sliding window",
+    "pattern": "sliding window",
+    "statement": "Return the largest sum among all consecutive blocks of exactly k items.",
+    "hints": [
+      "Which two positions change when a window slides?",
+      "Add the incoming item and subtract the one k places behind.",
+      "A window of size n should contribute the entire sum."
+    ]
+  },
+  {
+    "fn": "shortest_sum",
+    "diff": "M",
+    "kind": "target",
+    "topic": "Two pointers and sliding window",
+    "pattern": "sliding window",
+    "statement": "Find the shortest nonempty contiguous segment with sum at least k. Return 0 if none exists.",
+    "hints": [
+      "Why do nonnegative values matter?",
+      "Shrink the left edge while the sum still qualifies.",
+      "After each removal, test the sum again before advancing right."
+    ]
+  },
+  {
+    "fn": "bounded_distinct",
+    "diff": "M",
+    "kind": "target",
+    "topic": "Two pointers and sliding window",
+    "pattern": "sliding window",
+    "statement": "Count nonempty contiguous segments with at most k distinct values.",
+    "hints": [
+      "How many valid starts share the same right endpoint?",
+      "Maintain frequencies and shrink until the distinct count fits. Add the window length.",
+      "A frequency going from two to one does not remove a distinct kind."
+    ]
+  },
+  {
+    "fn": "sorted_pair_count",
+    "diff": "M",
+    "kind": "sortedk",
+    "topic": "Two pointers and sliding window",
+    "pattern": "two pointers",
+    "statement": "Count index pairs i < j whose values sum to at most k.",
+    "hints": [
+      "Which pairs can you accept in bulk?",
+      "When the extreme pair fits, the left item also fits every nearer right item.",
+      "If the extremes fit, add right minus left, then advance the left pointer."
+    ]
+  },
+  {
+    "fn": "zero_budget",
+    "diff": "M",
+    "kind": "target",
+    "topic": "Two pointers and sliding window",
+    "pattern": "sliding window",
+    "statement": "Find the longest contiguous segment containing at most k zeros.",
+    "hints": [
+      "What spends the budget?",
+      "Advance the left boundary until the number of zeros is affordable.",
+      "When removing an item, refund budget only if that item was zero."
+    ]
+  },
+  {
+    "fn": "exact_sum_ranges",
+    "diff": "H",
+    "kind": "target",
+    "topic": "Two pointers and sliding window",
+    "pattern": "sliding window",
+    "statement": "Count nonempty contiguous segments summing to exactly k, including different starts with leading zeros.",
+    "hints": [
+      "Can two upper bounds isolate an exact sum?",
+      "Subtract the count at most k - 1 from the count at most k.",
+      "Each at-most pass must start with its own left boundary and sum."
+    ]
+  },
+  {
+    "fn": "insertion_point",
+    "diff": "E",
+    "kind": "sortedk",
+    "topic": "Binary search",
+    "pattern": "binary search",
+    "statement": "Return the first index with value at least k, or n if there is none. Use logarithmic time.",
+    "hints": [
+      "Which half can contain the first qualifying item?",
+      "Keep the middle as a possible right boundary on equality.",
+      "Use a half-open interval ending at n so insertion after the last item works."
+    ]
+  },
+  {
+    "fn": "last_match",
+    "diff": "E",
+    "kind": "sortedk",
+    "topic": "Binary search",
+    "pattern": "binary search",
+    "statement": "Return the last index equal to k, or -1. Use logarithmic time.",
+    "hints": [
+      "What comes just after the final match?",
+      "Find the first larger item and check its predecessor.",
+      "Guard against a boundary of zero before reading the predecessor."
+    ]
+  },
+  {
+    "fn": "citation_index",
+    "diff": "M",
+    "kind": "sorted",
+    "topic": "Binary search",
+    "pattern": "binary search",
+    "statement": "Each entry is a paper’s citation count. Return the greatest h such that at least h papers have at least h citations. Use logarithmic time.",
+    "hints": [
+      "How many papers form the suffix at i?",
+      "Search for the earliest i with a[i] at least n - i.",
+      "If no suffix qualifies, use the empty suffix of length zero."
+    ]
+  },
+  {
+    "fn": "shipping_capacity",
+    "diff": "M",
+    "kind": "width",
+    "topic": "Binary search",
+    "pattern": "binary search",
+    "statement": "Ship packages in order over at most k days. Each day holds one contiguous batch. Find the least possible daily weight capacity.",
+    "hints": [
+      "Would a larger capacity ever require more days?",
+      "Binary search capacity. Greedily fill each day and reject oversized packages.",
+      "A package larger than the trial capacity makes the trial impossible."
+    ]
+  },
+  {
+    "fn": "batch_speed",
+    "diff": "M",
+    "kind": "hours",
+    "topic": "Binary search",
+    "pattern": "binary search",
+    "statement": "Each batch takes ceil(size / speed) hours. Return the smallest positive integer speed finishing all batches within k hours.",
+    "hints": [
+      "Is the time monotone in speed?",
+      "Test a speed using integer ceiling division for each batch separately.",
+      "A zero-sized batch costs zero hours even at speed one."
+    ]
+  },
+  {
+    "fn": "cancel_neighbors",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Stacks and queues",
+    "pattern": "stack",
+    "statement": "Repeatedly erase adjacent equal pairs until none remain. Return the remaining length.",
+    "hints": [
+      "Which survivor can cancel the next value?",
+      "Compare each new item with the top of a survivor stack.",
+      "After removing the top pair, leave the new top available for the next value."
+    ]
+  },
+  {
+    "fn": "skyline_blocks",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Stacks and queues",
+    "pattern": "stack",
+    "statement": "Build a solid skyline of unit-width columns of the given heights. Return the fewest nonoverlapping axis-aligned rectangular blocks needed.",
+    "hints": [
+      "Which blocks must end when height drops?",
+      "Pop taller levels. Count a new block only for a positive level missing from the top.",
+      "Returning to a previous height after taller columns can reuse its existing block."
+    ]
+  },
+  {
+    "fn": "histogram_area",
+    "diff": "H",
+    "kind": "values",
+    "topic": "Stacks and queues",
+    "pattern": "stack",
+    "statement": "Return the greatest rectangular area that fits beneath consecutive unit-width histogram bars.",
+    "hints": [
+      "Where is each height forced to stop?",
+      "Use increasing indices. At a pop, the new top marks the previous smaller bar.",
+      "Flush remaining bars at the end. An empty stack after a pop means the width starts at zero."
+    ]
+  },
+  {
+    "fn": "window_max_total",
+    "diff": "H",
+    "kind": "width",
+    "topic": "Stacks and queues",
+    "pattern": "sliding window",
+    "statement": "Sum the maximum values of all consecutive windows of length k in linear time.",
+    "hints": [
+      "When can a later value permanently replace an older one?",
+      "Keep decreasing candidates in a deque and expire stale indices at the front.",
+      "Remove indices at or before right minus k before taking the maximum."
+    ]
+  },
+  {
+    "fn": "span_total",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Stacks and queues",
+    "pattern": "stack",
+    "statement": "For each position count the longest suffix ending there with no value larger than the current one. Return the sum of those lengths.",
+    "hints": [
+      "Which previous item stops a span?",
+      "Pop smaller or equal values and measure the distance to the remaining top.",
+      "If no strictly greater predecessor remains, the span is i + 1."
+    ]
+  },
+  {
+    "fn": "queue_peak",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Stacks and queues",
+    "pattern": "stack",
+    "statement": "An empty queue serves one waiting customer if possible before each minute’s arrivals. Return the largest queue size just after arrivals.",
+    "hints": [
+      "Can service create a negative queue?",
+      "Clamp the waiting count at zero before adding arrivals.",
+      "Start with zero waiting. Do not serve a customer who just arrived."
+    ]
+  },
+  {
+    "fn": "chain_length",
+    "diff": "E",
+    "kind": "links",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Count distinct nodes visited from node 0 before a null link or a repeat.",
+    "hints": [
+      "Can every array slot be assumed reachable?",
+      "Mark visited nodes and stop before counting a repeated node.",
+      "A single node linking to itself contributes exactly one visit."
+    ]
+  },
+  {
+    "fn": "loop_entry",
+    "diff": "M",
+    "kind": "links",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Return the first node visited twice from node 0, or -1 if the chain ends.",
+    "hints": [
+      "Which node is reached from both the stem and the loop?",
+      "Record visits until a link goes to an already marked node.",
+      "Check for null before using an index. A self-loop repeats immediately."
+    ]
+  },
+  {
+    "fn": "loop_size",
+    "diff": "M",
+    "kind": "links",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Find the length of the cycle reachable from node 0, or 0 if none exists.",
+    "hints": [
+      "How do you exclude the stem?",
+      "Subtract the first visit step from the repeat step.",
+      "Give the head step one if zero means unvisited."
+    ]
+  },
+  {
+    "fn": "first_merge",
+    "diff": "M",
+    "kind": "heads",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Return the first node shared by chains starting at 0 and k, or -1 if disjoint.",
+    "hints": [
+      "What happens after the two chains meet?",
+      "Mark the first chain and stop at the first marked node on the second.",
+      "Compare node identities, including a possible match at the head."
+    ]
+  },
+  {
+    "fn": "middle_node",
+    "diff": "E",
+    "kind": "chain",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Return the middle node of the chain starting at 0. For even lengths choose the later middle.",
+    "hints": [
+      "Can two walkers move at different rates?",
+      "Move one walker twice as fast until it reaches the end.",
+      "Stop when the fast walker or its next link is null."
+    ]
+  },
+  {
+    "fn": "kth_from_tail",
+    "diff": "M",
+    "kind": "rank",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Return the kth node from the end of the chain starting at 0, counting the tail as 1. Return -1 if too short.",
+    "hints": [
+      "What fixed gap identifies the answer?",
+      "Advance a lead pointer k times, then walk both pointers together.",
+      "If the lead reaches null on exactly the kth move, the answer is the head."
+    ]
+  },
+  {
+    "fn": "reverse_link",
+    "diff": "M",
+    "kind": "heads",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Reverse only the chain starting at 0. Return the new next index of node k. Unvisited nodes keep their original links.",
+    "hints": [
+      "What becomes the successor after reversal?",
+      "Remember the previous node as you follow original links.",
+      "If the walk ends without finding k, preserve a[k]."
+    ]
+  },
+  {
+    "fn": "jump_links",
+    "diff": "H",
+    "kind": "jumps",
+    "topic": "Linked lists",
+    "pattern": "linked lists",
+    "statement": "Follow exactly k links from node 0. Return the destination or -1 if null is reached. Avoid simulating a billion steps.",
+    "hints": [
+      "What repeats after a node is revisited?",
+      "Use first visit steps to reduce the remaining moves modulo the cycle length.",
+      "A remainder of zero leaves you at the current node."
+    ]
+  },
+  {
+    "fn": "tree_height",
+    "diff": "E",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Return the greatest number of edges from the root to any node.",
+    "hints": [
+      "Which depth is known first?",
+      "Each nonroot depth is its parent’s depth plus one.",
+      "Depth starts at zero, so a one-node tree has height zero."
+    ]
+  },
+  {
+    "fn": "leaf_count",
+    "diff": "E",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Count nodes without children, including the root if it stands alone.",
+    "hints": [
+      "Which nodes occur as parents?",
+      "Mark all parents and count unmarked nodes.",
+      "Never mark the root’s null parent as a node."
+    ]
+  },
+  {
+    "fn": "widest_level",
+    "diff": "M",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Return the maximum number of nodes at a single depth.",
+    "hints": [
+      "How can you group nodes without building child lists?",
+      "Compute each depth from its parent and increment that level’s counter.",
+      "Include the root level even when there are no children."
+    ]
+  },
+  {
+    "fn": "common_ancestor",
+    "diff": "M",
+    "kind": "node",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Return the lowest common ancestor of node k and node n - 1. A node can be its own ancestor.",
+    "hints": [
+      "Can the larger index be an ancestor of the smaller one?",
+      "Move the larger index up one edge at a time until both agree.",
+      "If the two indices are equal, stop before following another link."
+    ]
+  },
+  {
+    "fn": "subtree_size",
+    "diff": "E",
+    "kind": "node",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Count all nodes in the subtree rooted at k, including k.",
+    "hints": [
+      "What is the initial contribution of a leaf?",
+      "Accumulate child sizes into parents in descending index order.",
+      "Add each completed subtree once. The root’s size should equal n."
+    ]
+  },
+  {
+    "fn": "depth_total",
+    "diff": "M",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Return the sum of root-to-node distances in edges over all nodes.",
+    "hints": [
+      "How can paths share work?",
+      "Cache parent depths while walking nodes in index order.",
+      "Each child contributes its own depth, even when several siblings share a depth."
+    ]
+  },
+  {
+    "fn": "tree_diameter",
+    "diff": "H",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Find the largest number of edges on a simple path between any two nodes.",
+    "hints": [
+      "Where do the two branches of a path meet?",
+      "Merge each child height into its parent after checking the sum with the best previous branch.",
+      "Measure each branch in edges and combine before updating the parent’s best height."
+    ]
+  },
+  {
+    "fn": "even_cuts",
+    "diff": "M",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Maximize the number of edges removed so every remaining component has even size. Return -1 if impossible.",
+    "hints": [
+      "Does detaching an even subtree affect parity above it?",
+      "Count even nonroot subtrees after checking the total parity.",
+      "A removed even subtree changes an ancestor’s size by an even number."
+    ]
+  },
+  {
+    "fn": "independent_nodes",
+    "diff": "H",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Choose as many nodes as possible without selecting both ends of any edge. Return the maximum count.",
+    "hints": [
+      "What changes if a parent is selected?",
+      "Keep take and skip totals for each subtree. Taking forces every child to skip.",
+      "When skipping a parent, choose the better child state independently for each child."
+    ]
+  },
+  {
+    "fn": "tree_center",
+    "diff": "H",
+    "kind": "tree",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Remove exactly one node and its incident edges. Minimize the largest remaining component size. An empty remainder has size 0.",
+    "hints": [
+      "Which component lies outside a node’s subtree?",
+      "Compare the largest child subtree with n minus the node’s subtree size.",
+      "Include a zero-sized outside component when evaluating the root."
+    ]
+  },
+  {
+    "fn": "bst_search_cost",
+    "diff": "E",
+    "kind": "bstk",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Return the number of nodes inspected in a standard root-first search for k, or -1 if absent.",
+    "hints": [
+      "Which branch can contain the key?",
+      "Compare at each node and follow only its left or right child.",
+      "For a key at the root the cost is one comparison."
+    ]
+  },
+  {
+    "fn": "bst_min_gap",
+    "diff": "M",
+    "kind": "bst",
+    "topic": "Trees and BSTs",
+    "pattern": "trees",
+    "statement": "Find the smallest absolute difference between two distinct keys, or -1 for a single node.",
+    "hints": [
+      "Which traversal orders the keys?",
+      "Compare consecutive keys during an iterative inorder traversal.",
+      "Track the preceding key across subtree boundaries."
+    ]
+  },
+  {
+    "fn": "component_count",
+    "diff": "M",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Count connected components, including isolated vertices.",
+    "hints": [
+      "When must a new search begin?",
+      "Start a traversal at each still unvisited vertex and mark on discovery.",
+      "An isolated vertex starts a search even though it has no neighbors."
+    ]
+  },
+  {
+    "fn": "shortest_route",
+    "diff": "M",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Return the fewest edges from vertex 0 to vertex n - 1, or -1 if unreachable.",
+    "hints": [
+      "Which search visits nodes in distance order?",
+      "Use a FIFO queue and record the first distance to each vertex.",
+      "Give the source distance zero and use a separate marker for undiscovered vertices."
+    ]
+  },
+  {
+    "fn": "two_teams",
+    "diff": "M",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Return 1 if vertices can be divided into two teams so every edge crosses teams, otherwise 0.",
+    "hints": [
+      "How does an edge constrain colors?",
+      "Assign opposite colors during traversal and check every component.",
+      "A conflict in a component unreachable from vertex zero still matters."
+    ]
+  },
+  {
+    "fn": "triangle_count",
+    "diff": "M",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Count distinct unordered triples whose three vertices are pairwise adjacent.",
+    "hints": [
+      "How do you count each triple just once?",
+      "Order the three indices strictly and check all three edges.",
+      "With k below j below i, check the closing edge from k to i."
+    ]
+  },
+  {
+    "fn": "complete_hubs",
+    "diff": "E",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Count vertices directly connected to every other vertex.",
+    "hints": [
+      "How many neighbors must a hub have?",
+      "Count the ones in each row and compare with n - 1.",
+      "On a singleton, the required degree is zero."
+    ]
+  },
+  {
+    "fn": "spanning_excess",
+    "diff": "M",
+    "kind": "graph",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "How many edges can be removed while preserving reachability between every currently connected pair? Return the maximum.",
+    "hints": [
+      "Which edges are unnecessary in a spanning forest?",
+      "Merge components on each new connection and count edges already internal.",
+      "Use only one half of the symmetric matrix to avoid counting each edge twice."
+    ]
+  },
+  {
+    "fn": "prerequisite_rounds",
+    "diff": "H",
+    "kind": "directed",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "An edge i to j means i must finish in an earlier round than j. Tasks run in parallel. Return the minimum rounds to finish all tasks or -1 for a cycle.",
+    "hints": [
+      "Which tasks are ready immediately?",
+      "Process zero-indegree tasks and propagate the latest prerequisite finish time.",
+      "If fewer than n tasks are processed, some prerequisites form a cycle."
+    ]
+  },
+  {
+    "fn": "terminal_vertex",
+    "diff": "M",
+    "kind": "directed",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Return the vertex with no outgoing edges and incoming edges from every other vertex, or -1. Use linear time in the vertex count.",
+    "hints": [
+      "Can one edge rule out one candidate?",
+      "Eliminate candidates with a single sweep, then verify the surviving row and column.",
+      "An edge from candidate to i disqualifies the candidate. Its absence disqualifies i."
+    ]
+  },
+  {
+    "fn": "mutual_links",
+    "diff": "E",
+    "kind": "directed",
+    "topic": "Graphs",
+    "pattern": "graph",
+    "statement": "Count unordered pairs of distinct vertices that have edges in both directions.",
+    "hints": [
+      "Which matrix entries mirror each other?",
+      "Scan one triangle and check the transposed entry.",
+      "Exclude the diagonal and count a reciprocal pair only once."
+    ]
+  },
+  {
+    "fn": "stair_cost",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Pay a step’s cost when you land on it. Start at index 0 or 1 and move one or two steps at a time. Return the minimum cost to reach index n, which is free.",
+    "hints": [
+      "What are the two possible previous steps?",
+      "Keep the costs to land on the last two steps and take the cheaper final exit.",
+      "A single paid step can be bypassed by starting at the free top."
+    ]
+  },
+  {
+    "fn": "increasing_length",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Find the length of the longest strictly increasing subsequence. Items may be skipped.",
+    "hints": [
+      "Which ending value leaves more room to grow?",
+      "Store the smallest tail for each length and replace the first tail at least as large.",
+      "Equal values must replace an existing tail instead of growing the sequence."
+    ]
+  },
+  {
+    "fn": "balanced_partition",
+    "diff": "M",
+    "kind": "small",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Return 1 if all items can be divided into two groups of equal sum, otherwise 0. Empty groups are allowed.",
+    "hints": [
+      "What sum must one group reach?",
+      "Reject odd totals. Update reachable sums downward to avoid reusing an item.",
+      "An empty subset makes sum zero reachable before any items are considered."
+    ]
+  },
+  {
+    "fn": "frog_energy",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Travel from index 0 to the last index with jumps of one or two positions. Each jump costs the absolute height difference. Return minimum energy.",
+    "hints": [
+      "Which positions can reach the current one?",
+      "Compare each valid predecessor’s accumulated cost plus its jump cost.",
+      "Start at no cost and allow a two-position jump only from index two onward."
+    ]
+  },
+  {
+    "fn": "palindrome_removals",
+    "diff": "H",
+    "kind": "small",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Return the fewest deletions needed to leave a palindrome without reordering items.",
+    "hints": [
+      "What happens when both ends match?",
+      "Use interval costs. Matching ends need only the inner cost, otherwise delete one end.",
+      "Save the old diagonal value before overwriting a one-dimensional interval table."
+    ]
+  },
+  {
+    "fn": "arithmetic_slices",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Count contiguous segments of length at least three with constant consecutive differences.",
+    "hints": [
+      "How many segments can be extended at this endpoint?",
+      "Track the count ending at the previous item and reset when the difference changes.",
+      "A fourth term continuing a run adds both a triple and a quadruple."
+    ]
+  },
+  {
+    "fn": "cooldown_profit",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Prices are daily. Hold at most one share, start empty and wait one full day after each sale before buying. Return maximum realized profit across any number of trades.",
+    "hints": [
+      "Which states allow buying tomorrow?",
+      "Keep separate profits for holding, selling today and resting. Transition from yesterday’s values.",
+      "A sale today cannot fund tomorrow’s purchase. Keep it apart from available cash."
+    ]
+  },
+  {
+    "fn": "end_game",
+    "diff": "H",
+    "kind": "small",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "Two optimal players alternate taking a value from either end until none remain. Return the first player’s total minus the second’s.",
+    "hints": [
+      "How does the score difference change when turns swap?",
+      "For each interval maximize the chosen endpoint minus the opponent’s best remaining difference.",
+      "A singleton interval has difference equal to its sole value."
+    ]
+  },
+  {
+    "fn": "jump_count",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Dynamic programming",
+    "pattern": "dp",
+    "statement": "From i jump forward between 1 and a[i] positions. Count paths from 0 to the last index modulo 1000000007. Staying at a singleton counts once.",
+    "hints": [
+      "How many paths start at 0?",
+      "Propagate each position’s count to reachable later positions, reducing after every addition.",
+      "Clip the last reachable index at n - 1. A zero jump length adds no new paths."
+    ]
+  },
+  {
+    "fn": "subset_target",
+    "diff": "M",
+    "kind": "subset",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Count subsets of indices with sum k.",
+    "hints": [
+      "What decisions are available at each index?",
+      "Branch on taking or skipping an item. Undo the addition when returning.",
+      "Reaching k early is not a stopping rule when zeros remain."
+    ]
+  },
+  {
+    "fn": "sign_assignments",
+    "diff": "M",
+    "kind": "subset",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Attach either plus or minus to every item. Count assignments with signed sum k. The two signs on zero count separately.",
+    "hints": [
+      "What two totals follow from a partial sum?",
+      "Explore both signs at every position and test equality only after the final choice.",
+      "A zero still produces two branches with the same running sum."
+    ]
+  },
+  {
+    "fn": "best_packing",
+    "diff": "M",
+    "kind": "subset",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Choose a subset of items of total weight at most k. Return the greatest achievable weight.",
+    "hints": [
+      "When can a branch no longer improve the result?",
+      "Explore inclusion and exclusion. Prune overweight branches because weights are nonnegative.",
+      "An empty selection is always legal. Do not accept an overweight leaf."
+    ]
+  },
+  {
+    "fn": "independent_picks",
+    "diff": "M",
+    "kind": "subset",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Count subsets of indices summing to k that contain no consecutive indices.",
+    "hints": [
+      "How does taking an index constrain the next choice?",
+      "After a take, force the next position to be skipped.",
+      "After selecting i, resume at i + 2, even if the skipped item is zero."
+    ]
+  },
+  {
+    "fn": "equal_teams",
+    "diff": "H",
+    "kind": "teams",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Choose exactly floor(n / 2) players for one team and assign the rest to the other. Minimize the absolute difference in total skill.",
+    "hints": [
+      "What state captures both balance and team size?",
+      "Track the number chosen and their sum. Compare twice that sum with the full total.",
+      "At a leaf, reject teams of the wrong size before checking the score."
+    ]
+  },
+  {
+    "fn": "increasing_picks",
+    "diff": "M",
+    "kind": "pick",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Count strictly increasing subsequences of length k, distinguished by their indices.",
+    "hints": [
+      "Which choices preserve the order?",
+      "Track the previous chosen value. Reject any nonincreasing extension.",
+      "A valid extension must exceed the last selected value, even across skipped items."
+    ]
+  },
+  {
+    "fn": "xor_target",
+    "diff": "M",
+    "kind": "subset",
+    "topic": "Backtracking",
+    "pattern": "backtracking",
+    "statement": "Count subsets of indices whose bitwise XOR is k. The empty subset has XOR zero.",
+    "hints": [
+      "What does toggling a value twice do?",
+      "Explore taking and skipping each value and undo the XOR on return.",
+      "Start the running XOR at zero. Include the empty choice when k is zero."
+    ]
+  },
+  {
+    "fn": "merge_cost",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Heaps and greedy algorithms",
+    "pattern": "heap",
+    "statement": "Repeatedly join any two ropes into one of their combined length, paying that length. Return the minimum total cost to leave one rope.",
+    "hints": [
+      "Which lengths should incur repeated charges?",
+      "Use a min-heap to combine the two shortest remaining ropes and reinsert the result.",
+      "A final rope needs no further join, so a singleton costs zero."
+    ]
+  },
+  {
+    "fn": "stone_remainder",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Heaps and greedy algorithms",
+    "pattern": "heap",
+    "statement": "Repeatedly replace the two largest stones by their absolute weight difference. Return the final weight.",
+    "hints": [
+      "How can you retrieve the heaviest pair repeatedly?",
+      "Use a max-heap and insert the difference after each removal.",
+      "Equal weights leave zero. Keeping that zero does not change the final difference."
+    ]
+  },
+  {
+    "fn": "minimum_jumps",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Heaps and greedy algorithms",
+    "pattern": "greedy",
+    "statement": "From index i move forward by at most a[i] positions. Return the fewest moves from 0 to the last index, or -1 if unreachable.",
+    "hints": [
+      "What range can you reach with the current number of moves?",
+      "Track the farthest next boundary. If a boundary cannot advance, the goal is unreachable.",
+      "Count a jump when leaving a reachable layer. Never jump from the destination."
+    ]
+  },
+  {
+    "fn": "candy_total",
+    "diff": "H",
+    "kind": "values",
+    "topic": "Heaps and greedy algorithms",
+    "pattern": "greedy",
+    "statement": "Give each child at least one candy. Higher ratings than an immediate neighbor require more candy than that neighbor. Return the minimum total.",
+    "hints": [
+      "Can the two neighbor requirements be separated?",
+      "Sweep in both directions and keep the larger requirement at each position.",
+      "Equal ratings impose no ordering. Initialize every child with one candy."
+    ]
+  },
+  {
+    "fn": "rescue_boats",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Heaps and greedy algorithms",
+    "pattern": "greedy",
+    "statement": "Each boat carries at most two passengers with combined weight at most 100. Find the fewest boats needed.",
+    "hints": [
+      "Who could fit with the heaviest passenger?",
+      "Sort and pair the heaviest remaining passenger with the lightest whenever possible.",
+      "If the heaviest cannot pair with the lightest, send that passenger alone."
+    ]
+  },
+  {
+    "fn": "bit_total",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Bit manipulation",
+    "pattern": "bit",
+    "statement": "Count all set bits across the binary representations of the items.",
+    "hints": [
+      "How can one operation clear a set bit?",
+      "AND each positive value with its predecessor until nothing remains.",
+      "Zero contributes nothing. Stop clearing bits as soon as a value reaches zero."
+    ]
+  },
+  {
+    "fn": "bit_distance",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Bit manipulation",
+    "pattern": "bit",
+    "statement": "Sum the number of differing bit positions over all index pairs i < j.",
+    "hints": [
+      "How many pairs disagree at one bit?",
+      "For each bit multiply its one count by its zero count.",
+      "Each one-zero pair is already counted once, so do not double the product."
+    ]
+  },
+  {
+    "fn": "maximum_and",
+    "diff": "M",
+    "kind": "values",
+    "topic": "Bit manipulation",
+    "pattern": "bit",
+    "statement": "Return the greatest bitwise AND of two distinct positions, or -1 if there is only one position.",
+    "hints": [
+      "Which bit has priority over all lower bits?",
+      "Try setting bits from high to low. Keep a trial mask if two items contain it.",
+      "Two occurrences of the same value can satisfy a mask at distinct positions."
+    ]
+  },
+  {
+    "fn": "odd_frequencies",
+    "diff": "E",
+    "kind": "values",
+    "topic": "Bit manipulation",
+    "pattern": "bit",
+    "statement": "Return the XOR of all distinct values that occur an odd number of times. Return 0 if none qualify.",
+    "hints": [
+      "Which values cancel under XOR?",
+      "Track frequency parity by toggling one flag per occurrence.",
+      "Two copies of the same value cancel. Check that a third restores its contribution."
+    ]
+  },
+  {
+    "fn": "palindrome_capacity",
+    "diff": "E",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "Return the maximum length of a palindrome you can assemble by rearranging some or all letters.",
+    "hints": [
+      "Which letters can occupy mirrored positions?",
+      "Take every available equal pair, then add one spare letter at the center.",
+      "Several odd frequencies still allow only one center."
+    ]
+  },
+  {
+    "fn": "partition_labels_count",
+    "diff": "M",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "Split the text into as many nonempty contiguous pieces as possible so no letter belongs to two pieces. Return the piece count.",
+    "hints": [
+      "How far must a piece extend after you see a letter?",
+      "Record final occurrences, then extend the current boundary to cover each encountered letter.",
+      "Close a piece only when the scan reaches its boundary."
+    ]
+  },
+  {
+    "fn": "prefix_border",
+    "diff": "H",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "Find the length of the longest proper prefix that is also a suffix. Overlap is allowed. Return zero if there is no match.",
+    "hints": [
+      "How can a shorter border survive a mismatch?",
+      "Build a prefix table. On a mismatch, fall back to the previous border’s own longest border.",
+      "A string of identical letters has a border of length n minus one."
+    ]
+  },
+  {
+    "fn": "distinct_subsequences",
+    "diff": "H",
+    "kind": "text",
+    "pattern": "dp",
+    "topic": "Strings",
+    "statement": "Count distinct nonempty strings obtainable by deleting any letters without reordering. Return the count modulo 1000000007.",
+    "hints": [
+      "Which new strings were already formed at the previous occurrence of this letter?",
+      "Double the count including the empty string. Subtract the count from just before the last occurrence of the current letter.",
+      "Remove the empty string once at the end and normalize the remainder."
+    ]
+  },
+  {
+    "fn": "alphabet_wrap",
+    "diff": "M",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "Count distinct nonempty substrings that follow consecutive alphabet letters, allowing z to wrap to a. A single letter qualifies.",
+    "hints": [
+      "What determines the content of a valid run once its end and length are known?",
+      "Track the longest valid run ending in each letter. Each shorter suffix ending there is also valid.",
+      "Count duplicate runs once by keeping maxima instead of adding every run."
+    ]
+  },
+  {
+    "fn": "uniform_replacements",
+    "diff": "M",
+    "kind": "textk",
+    "pattern": "sliding window",
+    "topic": "Strings",
+    "statement": "Return the longest substring that can be made uniform by replacing at most k characters.",
+    "hints": [
+      "Which letter should remain unchanged in a window?",
+      "Compare window length with its highest letter frequency plus k. Move the left edge if the window cannot improve the record.",
+      "An earlier frequency record is enough when only increasing the best length."
+    ]
+  },
+  {
+    "fn": "ordered_triples",
+    "diff": "E",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "Count triples of indices i < j < l spelling abc, with gaps allowed. Return the result modulo 1000000007.",
+    "hints": [
+      "What partial matches can each new character extend?",
+      "Accumulate counts for a, then ab, then abc as the appropriate letters arrive.",
+      "Other letters leave all three counts unchanged."
+    ]
+  },
+  {
+    "fn": "unique_letter_total",
+    "diff": "H",
+    "kind": "text",
+    "pattern": "strings",
+    "topic": "Strings",
+    "statement": "For each nonempty substring, count the letters occurring exactly once inside it. Sum these scores over all index ranges modulo 1000000007.",
+    "hints": [
+      "For which starting positions does a new copy add or remove a unique letter?",
+      "Maintain the last two positions of every letter and update the total for substrings ending here using the two adjacent gaps.",
+      "Use the same sentinel for both missing prior positions."
+    ]
+  },
+  {
+    "fn": "reachable_pairs",
+    "diff": "M",
+    "kind": "directed",
+    "pattern": "graph",
+    "topic": "Graphs",
+    "statement": "Count ordered pairs of different vertices where the second is reachable from the first along directed edges.",
+    "hints": [
+      "Does reaching v from u imply the reverse?",
+      "Traverse from each starting vertex, counting each discovered destination once.",
+      "Exclude the start even when a cycle returns to it."
+    ]
+  },
+  {
+    "fn": "safe_vertices",
+    "diff": "M",
+    "kind": "directed",
+    "pattern": "graph",
+    "topic": "Graphs",
+    "statement": "Count vertices from which every possible walk eventually ends at a vertex with no outgoing edges.",
+    "hints": [
+      "Which vertices are guaranteed to stop immediately?",
+      "Queue terminal vertices. Remove their incoming edges and enqueue any predecessor with no remaining exits.",
+      "A vertex with even one path into a cycle is unsafe."
+    ]
+  },
+  {
+    "fn": "shortest_path_count",
+    "diff": "M",
+    "kind": "graph",
+    "pattern": "graph",
+    "topic": "Graphs",
+    "statement": "Count distinct shortest paths from vertex 0 to vertex n - 1 modulo 1000000007. Return zero if unreachable. A singleton has one empty path.",
+    "hints": [
+      "Can two parents reach a vertex at the same minimum distance?",
+      "During breadth-first search add each parent’s path count only to neighbors one level deeper.",
+      "Discover a vertex once but allow later equal-depth contributions."
+    ]
+  },
+  {
+    "fn": "network_radius",
+    "diff": "H",
+    "kind": "graph",
+    "pattern": "graph",
+    "topic": "Graphs",
+    "statement": "Place one transmitter at a vertex. Each edge takes one tick. Minimize the ticks to reach all vertices, or return -1 if impossible.",
+    "hints": [
+      "What is the delivery time for one fixed source?",
+      "Run breadth-first search from each vertex and minimize the largest distance obtained.",
+      "Any disconnected vertex rules out complete delivery."
+    ]
+  },
+  {
+    "fn": "euler_trail",
+    "diff": "M",
+    "kind": "graph",
+    "pattern": "graph",
+    "topic": "Graphs",
+    "statement": "Return 1 if one walk can traverse every edge exactly once, or 0 otherwise. You may start anywhere. An empty walk qualifies when there are no edges.",
+    "hints": [
+      "What distinguishes the two endpoints from intermediate vertices?",
+      "Count odd degrees and check connectivity among vertices with positive degree.",
+      "Ignore isolated vertices. A closed walk has no odd endpoints."
+    ]
+  },
+  {
+    "fn": "tree_distance_sum",
+    "diff": "H",
+    "kind": "node",
+    "pattern": "trees",
+    "topic": "Trees and BSTs",
+    "statement": "Return the sum of distances in edges from node k to all nodes.",
+    "hints": [
+      "How does the total change when the source moves across a parent-child edge?",
+      "Compute subtree sizes and the root total. Moving down makes the child subtree closer and every other node farther.",
+      "A subtree of size s changes the sum by n minus twice s."
+    ]
+  },
+  {
+    "fn": "matching_edges",
+    "diff": "H",
+    "kind": "tree",
+    "pattern": "trees",
+    "topic": "Trees and BSTs",
+    "statement": "Select the largest number of tree edges with no shared endpoints. Return the number selected.",
+    "hints": [
+      "What choices remain below a node already paired with its parent?",
+      "Combine the best child totals, then consider spending the current node on one child edge.",
+      "Only one child may be matched to the current node."
+    ]
+  },
+  {
+    "fn": "leaf_pairs",
+    "diff": "M",
+    "kind": "tree",
+    "pattern": "trees",
+    "topic": "Trees and BSTs",
+    "statement": "Count unordered pairs of distinct leaves whose connecting path passes through the root.",
+    "hints": [
+      "Can leaves in the same root branch qualify?",
+      "Count leaves per root branch and multiply each new count by the total in earlier branches.",
+      "A tree with only one root branch contributes no pairs."
+    ]
+  },
+  {
+    "fn": "bst_floor",
+    "diff": "E",
+    "kind": "bstk",
+    "pattern": "trees",
+    "topic": "Trees and BSTs",
+    "statement": "Find the greatest key no larger than k, or -1 if every key exceeds k.",
+    "hints": [
+      "Which subtree can improve an eligible candidate?",
+      "Save eligible keys while walking right. Walk left when a key is too large.",
+      "Return the key itself, even if it is zero."
+    ]
+  },
+  {
+    "fn": "tree_balance",
+    "diff": "M",
+    "kind": "tree",
+    "pattern": "trees",
+    "topic": "Trees and BSTs",
+    "statement": "For every edge, imagine cutting it and taking the absolute difference between the two component sizes. Return the sum of these differences.",
+    "hints": [
+      "Which subtree is separated by an edge?",
+      "Accumulate subtree sizes bottom up. Each nonroot node defines one cut.",
+      "The two sizes for a subtree of size s are s and n minus s."
+    ]
+  },
+  {
+    "fn": "circular_loot",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "Houses with the given rewards form a circle. Choose a maximum-sum set of nonadjacent houses. Return that sum. A single house can be taken.",
+    "hints": [
+      "Why can the two endpoints conflict?",
+      "Solve two linear cases, excluding the first house in one and the last house in the other.",
+      "Handle a singleton before excluding either endpoint."
+    ]
+  },
+  {
+    "fn": "wiggle_length",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "Find the longest subsequence whose consecutive differences are nonzero and alternate signs. Return its length.",
+    "hints": [
+      "What must the next change do after an increase?",
+      "Maintain the best lengths ending in an upward and a downward change.",
+      "Equal neighbors do not extend either state."
+    ]
+  },
+  {
+    "fn": "balloon_score",
+    "diff": "H",
+    "kind": "small",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "Remove balloons one at a time. Earn the removed value times its nearest remaining neighbors on both sides, using 1 for missing neighbors. Maximize total earnings.",
+    "hints": [
+      "Which removal leaves known boundary values?",
+      "Choose the final balloon removed from an open interval and combine the two smaller intervals.",
+      "Add a permanent boundary of value one on each side."
+    ]
+  },
+  {
+    "fn": "longest_mountain",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "Return the longest contiguous length that strictly rises then strictly falls, with at least one step each way. Return zero if none exists.",
+    "hints": [
+      "Which two lengths describe a peak?",
+      "Track upward steps and subsequent downward steps. Restart when another rise begins after a fall.",
+      "An equal pair breaks the mountain."
+    ]
+  },
+  {
+    "fn": "erase_groups",
+    "diff": "H",
+    "kind": "small",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "In one move erase a nonempty contiguous block of identical values. The remaining sides join. Return the fewest moves to empty the array.",
+    "hints": [
+      "Can matching items become neighbors after other deletions?",
+      "Compare erasing the left item alone with clearing a gap so it can disappear with a later match.",
+      "A matching adjacent pair has an empty gap costing zero."
+    ]
+  },
+  {
+    "fn": "noncrossing_chords",
+    "diff": "H",
+    "kind": "small",
+    "pattern": "dp",
+    "topic": "Dynamic programming",
+    "statement": "Place the values along a line. Join equal values in pairs by arcs above it. No endpoints can be reused and arcs cannot cross. Return the maximum number of pairs.",
+    "hints": [
+      "What regions remain when the first endpoint is paired?",
+      "Either skip the first item or match it with an equal later item and solve the inside and outside independently.",
+      "Nested arcs are legal. Interleaving endpoints are not."
+    ]
+  },
+  {
+    "fn": "nearest_key",
+    "diff": "E",
+    "kind": "sortedk",
+    "pattern": "binary search",
+    "topic": "Binary search",
+    "statement": "Return the value closest to k in logarithmic time. Break ties toward the smaller value.",
+    "hints": [
+      "Which two values surround the insertion point?",
+      "Locate the first value at least k and compare it with its predecessor.",
+      "When the insertion point is n, only the last item can win."
+    ]
+  },
+  {
+    "fn": "placement_gap",
+    "diff": "M",
+    "kind": "locations",
+    "pattern": "binary search",
+    "topic": "Binary search",
+    "statement": "Place k sensors at distinct indices of the sorted coordinates. Maximize the smallest distance between consecutive chosen sensors. Return 0 for a single sensor.",
+    "hints": [
+      "If a gap works, which smaller gaps also work?",
+      "Binary search a proposed gap. Place each sensor at the earliest eligible coordinate.",
+      "Repeated coordinates can force the optimal gap to zero."
+    ]
+  },
+  {
+    "fn": "production_time",
+    "diff": "M",
+    "kind": "target",
+    "pattern": "binary search",
+    "topic": "Binary search",
+    "statement": "Machine i produces one unit every a[i] + 1 minutes. All start together. Find the earliest whole minute by which at least k units are ready.",
+    "hints": [
+      "How many units finish by a trial time?",
+      "Sum whole cycles per machine and search for the earliest feasible time.",
+      "A machine taking one minute finishes its first unit at minute one."
+    ]
+  },
+  {
+    "fn": "pair_difference",
+    "diff": "E",
+    "kind": "target",
+    "pattern": "hashing",
+    "topic": "Arrays and hashing",
+    "statement": "Count index pairs i < j whose absolute value difference is k.",
+    "hints": [
+      "Which earlier values can match x?",
+      "Look up both x minus k and x plus k before recording x.",
+      "Skip lookups outside the value range."
+    ]
+  },
+  {
+    "fn": "majority_vote",
+    "diff": "E",
+    "kind": "values",
+    "pattern": "arrays",
+    "topic": "Arrays and hashing",
+    "statement": "Return the value occurring strictly more than half the time, or -1 if none. Use constant extra space.",
+    "hints": [
+      "What happens if you cancel two unequal votes?",
+      "Keep a candidate and a surplus. Verify the surviving candidate in a second scan.",
+      "Exactly half is insufficient."
+    ]
+  },
+  {
+    "fn": "circular_peak_sum",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "prefix sums",
+    "topic": "Arrays and hashing",
+    "statement": "Each reading gives a gain of a[i] minus 50. Choose a nonempty contiguous arc around the circular array, using each position at most once. Return its greatest possible gain.",
+    "hints": [
+      "What does the complement of a wrapping arc look like?",
+      "Compare the best linear segment with total gain minus the least linear segment.",
+      "When all gains are negative, excluding the entire array would give an illegal empty arc."
+    ]
+  },
+  {
+    "fn": "inversion_count",
+    "diff": "H",
+    "kind": "values",
+    "pattern": "prefix sums",
+    "topic": "Arrays and hashing",
+    "statement": "Count inversions, meaning pairs i < j where a[i] is greater than a[j].",
+    "hints": [
+      "How many earlier values are no larger than the current one?",
+      "Keep prefix frequency totals in a Fenwick tree and subtract the inclusive count from the number seen.",
+      "Shift each value by one before using one-based tree indices."
+    ]
+  },
+  {
+    "fn": "equal_parity_span",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "hashing",
+    "topic": "Arrays and hashing",
+    "statement": "Find the longest contiguous segment containing equal numbers of odd and even values. Return 0 if none.",
+    "hints": [
+      "What prefix balance indicates an equal split?",
+      "Treat odd as plus one and even as minus one. Store the earliest position for each running balance.",
+      "Include the zero balance before the first item."
+    ]
+  },
+  {
+    "fn": "longest_bit_disjoint",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "bit",
+    "topic": "Bit manipulation",
+    "statement": "Find the longest contiguous segment where the bitwise AND of any two different positions is zero.",
+    "hints": [
+      "Which bits are already in use?",
+      "Maintain the window OR and remove items from the left until the new value shares no set bit.",
+      "XOR can undo a removal because the current items have disjoint set bits."
+    ]
+  },
+  {
+    "fn": "xor_ranges",
+    "diff": "M",
+    "kind": "target",
+    "pattern": "bit",
+    "topic": "Bit manipulation",
+    "statement": "Count nonempty contiguous segments whose bitwise XOR equals k.",
+    "hints": [
+      "How can two prefix XORs cancel a common prefix?",
+      "Count earlier prefixes equal to the current prefix XOR k.",
+      "Record the empty prefix once before scanning."
+    ]
+  },
+  {
+    "fn": "or_subsets",
+    "diff": "H",
+    "kind": "values",
+    "pattern": "bit",
+    "topic": "Bit manipulation",
+    "statement": "Count nonempty index subsets whose bitwise OR equals the OR of the entire array. Return the count modulo 1000000007.",
+    "hints": [
+      "How many OR values are possible for seven-bit inputs?",
+      "Track the number of subsets per mask. Process masks in descending order when adding an item.",
+      "Exclude the empty subset when the target mask is zero."
+    ]
+  },
+  {
+    "fn": "maximum_courses",
+    "diff": "E",
+    "kind": "target",
+    "pattern": "greedy",
+    "topic": "Heaps and greedy algorithms",
+    "statement": "Course durations are in hours. Complete each course at most once in any order within k hours. Return the greatest number completed.",
+    "hints": [
+      "What choice leaves the most time for later courses?",
+      "Sort by duration and accept the shortest courses while they fit.",
+      "Include zero-duration courses even when the budget is exhausted."
+    ]
+  },
+  {
+    "fn": "minimum_arrows",
+    "diff": "M",
+    "kind": "target",
+    "pattern": "greedy",
+    "topic": "Heaps and greedy algorithms",
+    "statement": "Balloon i covers the closed interval from a[i] to a[i] + k. One arrow bursts every interval containing its coordinate. Minimize the number of arrows.",
+    "hints": [
+      "Where should you aim to cover the earliest ending interval and still reach later ones?",
+      "Sort by left endpoint because lengths are equal. Shoot at the first uncovered interval’s right endpoint.",
+      "A balloon starting exactly at the previous shot is covered."
+    ]
+  },
+  {
+    "fn": "fuel_stops",
+    "diff": "H",
+    "kind": "values",
+    "pattern": "greedy",
+    "topic": "Heaps and greedy algorithms",
+    "statement": "Drive from position 0 to n starting empty. Each unit of distance costs one fuel. At i you may collect a[i] fuel once. Return the fewest collections or -1 if impossible.",
+    "hints": [
+      "When the tank empties, which previously passed stop would help most?",
+      "Keep available fuel amounts from reachable stops and use the largest unused amount whenever you must extend your range.",
+      "A zero-fuel stop cannot extend reach. Position n requires no further collection."
+    ]
+  },
+  {
+    "fn": "patch_coverage",
+    "diff": "H",
+    "kind": "sortedk",
+    "pattern": "greedy",
+    "topic": "Heaps and greedy algorithms",
+    "statement": "Add the fewest positive integers so that each sum from 1 through k is achievable by a subset of the resulting list. Return the number added.",
+    "hints": [
+      "What is the first uncovered sum?",
+      "Track a fully covered prefix of sums. If the next value is too large, add the first missing sum.",
+      "Each original occurrence can be used at most once per subset."
+    ]
+  },
+  {
+    "fn": "sum_minima",
+    "diff": "H",
+    "kind": "values",
+    "pattern": "stack",
+    "topic": "Stacks and queues",
+    "statement": "Sum the minimum of every nonempty contiguous segment modulo 1000000007.",
+    "hints": [
+      "Which earlier endpoint can extend its minimum unchanged?",
+      "Maintain increasing values on a stack. Reuse the total ending at the previous smaller item and add the new shorter suffixes.",
+      "Pop equal values consistently so equal minima contribute once per range."
+    ]
+  },
+  {
+    "fn": "token_collisions",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "stack",
+    "topic": "Stacks and queues",
+    "statement": "Tokens move at equal speed along a line. Even values move right, odd values left. Strength is floor(value / 2). On collision the weaker vanishes, or both vanish on a tie. Count survivors.",
+    "hints": [
+      "Which adjacent directions can collide?",
+      "Compare an arriving left mover against the right movers at the stack top until the conflict ends.",
+      "A surviving left mover may collide multiple times."
+    ]
+  },
+  {
+    "fn": "widest_ramp",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "stack",
+    "topic": "Stacks and queues",
+    "statement": "Find the greatest j minus i with i < j and a[i] at most a[j]. Return 0 if no pair qualifies.",
+    "hints": [
+      "Which left endpoints are dominated by earlier ones?",
+      "Keep strictly decreasing left candidates, then scan possible right endpoints from right to left.",
+      "The first qualifying right endpoint for a candidate is its farthest match."
+    ]
+  },
+  {
+    "fn": "next_recovery_total",
+    "diff": "M",
+    "kind": "values",
+    "pattern": "stack",
+    "topic": "Stacks and queues",
+    "statement": "For each reading, find the first later reading at least as high. Sum the waiting distances, using zero for no recovery.",
+    "hints": [
+      "Which unresolved readings does a new value settle?",
+      "Keep unresolved indices in decreasing value order. Add the index gap on each pop.",
+      "An equal reading counts as a recovery."
+    ]
+  },
+  {
+    "fn": "odd_windows",
+    "diff": "M",
+    "kind": "target",
+    "pattern": "sliding window",
+    "topic": "Two pointers and sliding window",
+    "statement": "Count contiguous segments containing exactly k odd values.",
+    "hints": [
+      "Which earlier prefix counts differ by k?",
+      "Track how often each odd count has occurred and look back k counts at each endpoint.",
+      "An initial count of zero allows ranges starting at index zero."
+    ]
+  },
+  {
+    "fn": "balanced_window",
+    "diff": "H",
+    "kind": "target",
+    "pattern": "sliding window",
+    "topic": "Two pointers and sliding window",
+    "statement": "Find the longest contiguous segment whose maximum and minimum differ by at most k.",
+    "hints": [
+      "Which two extremes decide whether a window is valid?",
+      "Keep one decreasing and one increasing deque. Shrink the window until the extremes fit.",
+      "Expire indices from both deques as the left boundary advances."
+    ]
+  },
+  {
+    "fn": "distinct_window_sum",
+    "diff": "M",
+    "kind": "width",
+    "pattern": "sliding window",
+    "topic": "Two pointers and sliding window",
+    "statement": "Return the greatest sum of a consecutive length-k block with all values distinct. Return -1 if no such block exists.",
+    "hints": [
+      "Which frequency changes signal a duplicate appearing or disappearing?",
+      "Maintain the sum and the number of values occurring at least twice as the window slides.",
+      "A valid all-zero singleton has sum zero, distinct from failure."
+    ]
+  },
+  {
+    "fn": "end_picks",
+    "diff": "M",
+    "kind": "width",
+    "pattern": "two pointers",
+    "topic": "Two pointers and sliding window",
+    "statement": "Take exactly k values one by one from either end of the array. Return the greatest possible sum.",
+    "hints": [
+      "What shape do the untaken values form?",
+      "Subtract the minimum sum of a length n minus k window from the full sum.",
+      "When k equals n, the remaining window has sum zero."
+    ]
+  },
+  {
+    "fn": "swapped_pair_link",
+    "diff": "M",
+    "kind": "heads",
+    "pattern": "linked lists",
+    "topic": "Linked lists",
+    "statement": "Swap consecutive pairs of nodes along the chain from 0. Leave an unmatched tail alone. Return the new successor of node k. Other chains retain their links outside the visited nodes.",
+    "hints": [
+      "Where should the previous pair point after a swap?",
+      "Save the node following a pair, reverse the two links and reconnect the previous pair’s tail.",
+      "An unreachable node keeps its old successor."
+    ]
+  },
+  {
+    "fn": "list_rotation",
+    "diff": "E",
+    "kind": "rank",
+    "pattern": "linked lists",
+    "topic": "Linked lists",
+    "statement": "Rotate the chain from 0 right by k positions, moving the tail to the head each time. Return the new head index.",
+    "hints": [
+      "How many moves restore the original order?",
+      "Measure the reachable length and reduce k modulo that length.",
+      "An exact multiple leaves node zero at the head."
+    ]
+  },
+  {
+    "fn": "odd_even_link",
+    "diff": "M",
+    "kind": "heads",
+    "pattern": "linked lists",
+    "topic": "Linked lists",
+    "statement": "Reorder the chain from 0 by putting odd positions before even positions, counting the head as position one. Preserve order within each group. Return node k’s new successor, leaving unvisited links unchanged.",
+    "hints": [
+      "Are positions the same as node indices?",
+      "Maintain two tails, append each visited node to its position group and join the groups at the end.",
+      "Terminate the even group explicitly to avoid a stale link."
+    ]
+  }
+]

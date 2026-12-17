@@ -8,7 +8,7 @@
     {"module": "M4", "what": "student profile: primary language", "required": false,
      "on_missing": "The editor starts in Python. Pick your language from the menu above the editor."},
     {"module": "M5", "what": "problem bank", "required": false,
-     "on_missing": "Using the built-in bank of 6 problems (backend/app/problems.py) until M5 serves problems."},
+     "on_missing": "Using the built-in bank of 150 problems until M5 serves problems."},
     {"module": "M6", "what": "session, turn creation, voice transcript", "required": false,
      "on_missing": "Rounds start from this page (POST /v1/coding/turns). Narration comes from the browser's speech recognition or the 'type instead' box."},
     {"module": "M12", "what": "validation protocol for narration alignment", "required": false,
