@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import codegen
+from . import practice
 from .languages import EXECUTED, LANGUAGES
 
 CALIBRATION_FILE = Path(__file__).with_name("calibration.json")
@@ -144,7 +145,7 @@ class Problem:
         }
 
     def summary(self) -> dict:
-        return {"id": self.id, "title": self.title, "difficulty": self.difficulty}
+        return {"id": self.id, "title": self.title, "difficulty": self.difficulty, "topic": practice.TOPIC[self.id]}
 
 
 # --------------------------------------------------------------------------- python references
@@ -760,6 +761,10 @@ def _build() -> dict[str, Problem]:
             adversarial=[TestCase("a1", [[1, 2, 3, 4, 5, 6, 7, 8], 8], note="off-by-one at the upper bound")],
         ),
     ]
+
+    from . import problems_neetcode          # NeetCode 150 problems that fit the typed signatures
+    problems += problems_neetcode.build(Problem, TestCase)
+    problems += practice.build(Problem, TestCase)
 
     calibration = load_calibration()
     for p in problems:

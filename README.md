@@ -31,6 +31,19 @@ The image is built once (about 1 GB: Python, Node, g++ and a JDK). Open http://l
 
 No score, complexity or hidden result is shown during the round. Coding rounds are skipped on screens under 768 px.
 
+## Company practice sets
+
+The platform’s Live coding page (`/code`) supports company, difficulty and topic
+filters. They work together. **Clear filters** restores all 150 problems across 12 topics.
+Choose a company in the problem picker to practice its focus patterns. Select
+`All companies` to restore the full bank. Sets combine curated exercises with
+pattern matches. They don't document questions from actual interviews.
+
+From `backend/`, run `python scripts/derive_pattern_sets.py` to refresh only
+`pattern-match` rows in `app/data/company_problems.csv`. Then run
+`python scripts/import_company_index.py` to rebuild the index and
+`python scripts/import_company_index.py --check` to verify it.
+
 ## API
 
 All routes are under `/v1/coding`. Routes with a `{turn_id}` need that turn's token, as the `X-Turn-Token` header or `?token=`. The check is a router-level dependency, so a new route can't forget it.
@@ -138,4 +151,4 @@ In `backend/app/problems.py`: a typed signature, a Python reference, Java, C++ a
 - Judge latency depends on the Docker host. On the development machine, typical-run p99 is 0.6 s for Python, 0.2 s for JavaScript, 1.7 s for C++ and 4.3 s for Java. A burst larger than the warm pool waits for new containers (16 at once: p99 24 s).
 - Yjs isn't used yet. The buffer is a plain string with snapshots.
 - Concepts are a fixed lexicon, not embeddings.
-- There are 6 problems, not the 10 the integration test plan names.
+- The 150 problems include 6 originals, 14 in `problems_neetcode.py` and 130 in `app/data/practice.json`. The new bank uses next-index arrays for linked lists, parent or level-order arrays for trees and adjacency matrices for graphs. Its Python references live in `app/practice_refs.py` and the other three languages in `app/data/practice_refs.json`. Problems without a calibration entry use default stress limits until calibrated with Docker.

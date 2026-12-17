@@ -22,7 +22,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import engine as engines
-from . import m04_report
+from . import company_index, m04_report
 from .languages import LANGUAGES
 from .problems import PROBLEMS, get_problem
 from .sandbox import can_execute, runner_name
@@ -109,8 +109,20 @@ def _check_language(lang: str) -> None:
 # --------------------------------------------------------------------------- open routes (M5 / M6 stand-ins)
 
 @router.get("/problems")
-async def list_problems():
-    return [p.summary() for p in PROBLEMS.values()]
+async def list_problems(company: str | None = None):
+    """All problems, or only one company's practice set (`?company=Amazon`, case-insensitive).
+    An unknown company gives an empty list."""
+    items = list(PROBLEMS.values())
+    if company:
+        name = company_index.resolve(company)
+        keep = set(company_index.COMPANIES[name]["problems"]) if name else set()
+        items = [p for p in items if p.id in keep]
+    return [{**p.summary(), "companies": company_index.companies_for(p.id)} for p in items]
+
+
+@router.get("/companies")
+async def list_companies():
+    return company_index.listing()
 
 
 @router.get("/problems/{question_id}")
