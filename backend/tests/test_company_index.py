@@ -40,6 +40,17 @@ def test_committed_json_matches_csv():
     assert imp.JSON_FILE.read_text(encoding="utf-8") == want
 
 
+def test_pattern_matches_reference_real_problems_and_sets_are_nonempty():
+    with imp.CSV_FILE.open(newline="", encoding="utf-8") as f:
+        matches = [row for row in csv.DictReader(f) if row["source"] == "pattern-match"]
+    assert matches
+    for row in matches:
+        assert row["problem_id"] in PROBLEMS, row
+    assert company_index.COMPANIES
+    for name, entry in company_index.COMPANIES.items():
+        assert entry["problems"], name
+
+
 def test_index_only_references_real_problems():
     for c in company_index.COMPANIES.values():
         assert set(c["problems"]) <= set(PROBLEMS)

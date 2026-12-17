@@ -191,6 +191,8 @@ export async function openRemoteRound(
 }
 
 export interface ProblemSummary {
+  topic?: string;
+  companies?: string[];
   id: string;
   title: string;
   difficulty: string;
