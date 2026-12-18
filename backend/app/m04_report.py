@@ -26,6 +26,7 @@ import uuid
 from typing import Any
 
 import httpx
+from ai_core.identity import Role, principal_from_headers
 
 log = logging.getLogger("lcs.m04")
 
@@ -45,14 +46,17 @@ def base_url() -> str | None:
 
 
 def student_of(headers: dict[str, str]) -> str | None:
-    """The signed-in student a round belongs to, from the shell's identity
-    headers — only a student, and only an id M04 could hold."""
-    lowered = {k.lower(): v for k, v in headers.items()}
-    if (lowered.get("x-role") or "").strip() != "student":
+    """The signed-in student a round belongs to: only a student, and only an id M04 could hold.
+
+    Resolved by Platform_Core's identity. With `IDENTITY_SECRET` set (the shell's) that is the
+    shell's signed `X-Identity`, and `X-Role` / `X-Candidate-Id` from a browser name nobody; a
+    module calling with the service secret is still believed (FINDINGS B2).
+    """
+    principal = principal_from_headers(dict(headers))
+    if principal is None or principal.role is not Role.student:
         return None
-    raw = (lowered.get("x-candidate-id") or "").strip()
     try:
-        return str(uuid.UUID(raw))
+        return str(uuid.UUID((principal.candidate_id or "").strip()))
     except ValueError:
         return None
 

@@ -6,6 +6,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from ai_core.signed_identity import install_from_env
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -26,6 +27,10 @@ MANIFEST = ROOT / "module.json"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # With IDENTITY_SECRET set (the shell's), only the shell's signed X-Identity names the student a
+    # round is recorded for; X-Role and X-Candidate-Id no longer do (FINDINGS B2). A deployment sets
+    # AI_REQUIRE_SIGNED_IDENTITY=1 so a missing secret stops the boot, here, loudly.
+    install_from_env()
     if runner_name() == "docker":
         await cleanup_orphans()
         pool().start()                     # warm single-use containers before the first run
