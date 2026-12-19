@@ -13,7 +13,7 @@ from app.problems import PROBLEMS
 from .conftest import needs_docker
 from .test_core import GOOD, SLOW
 
-FRONTEND = (Path(__file__).resolve().parents[2] / "frontend" / "index.html").read_text()
+FRONTEND = (Path(__file__).resolve().parents[2] / "frontend" / "index.html").read_text(encoding="utf-8")
 P = PROBLEMS["two-sum"]
 
 

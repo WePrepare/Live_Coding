@@ -389,7 +389,7 @@ def complexity(fn, kind):
 
 
 def build(Problem, TestCase):
-    refs = json.loads((DATA / "practice_refs.json").read_text())
+    refs = json.loads((DATA / "practice_refs.json").read_text(encoding="utf-8"))
     bank = []
     for item in CATALOG:
         fn, kind = item["fn"], item["kind"]

@@ -785,7 +785,7 @@ def _build() -> dict[str, Problem]:
 
 def load_calibration() -> dict:
     try:
-        return json.loads(CALIBRATION_FILE.read_text())
+        return json.loads(CALIBRATION_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
