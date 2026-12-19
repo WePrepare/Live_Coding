@@ -62,6 +62,6 @@ async def health():
 @app.get("/api/module")
 async def module():
     try:
-        return JSONResponse(json.loads(MANIFEST.read_text()))
+        return JSONResponse(json.loads(MANIFEST.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return JSONResponse({"error": "module.json missing"}, status_code=500)
