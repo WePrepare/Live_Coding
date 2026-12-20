@@ -103,7 +103,8 @@ def test_compile_errors_are_free(client):
     sub = post(client, tid, h, "/submit", {"language": "python", "source": "def two_sum(:"}).json()
     assert sub == {"status": "compile_error", "retry": True, "compile_error": sub["compile_error"]}
     rep = post(client, tid, h, "/submit", {"language": "python", "source": GOOD}).json()["report"]
-    assert rep["breakdown"]["process"] == 20 and rep["compile_errors"] == 7 and rep["breakdown"]["correctness"] == 50
+    # Nobody talked, so "how you worked" is unscored; the free compile errors still show.
+    assert rep["breakdown"]["process"] is None and rep["compile_errors"] == 7 and rep["breakdown"]["correctness"] == 50
 
 
 @needs_docker

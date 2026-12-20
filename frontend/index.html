@@ -819,6 +819,7 @@ function showReport(r, rp){
   const adv = r.tiers.adversarial.cases.map(c => `<li><b>${esc(c.note)}</b>: input ${esc(short(c.args, 80))}, expected ${esc(short(c.expected))}, ${c.status === "pass" ? "you passed ✓" : "you returned " + esc(short(c.got))}</li>`).join("");
   const flags = [
     r.execution_unavailable && `<div class="flag warn">Your code couldn't be run (${esc(r.unavailable_reason === "language_not_executed" ? "this language isn't executed" : "sandbox unavailable")}), so it was scored by reading.${r.breakdown.correctness == null ? " Correctness and efficiency aren't scored." : ""}</div>`,
+    r.process_note && `<div class="flag info">${esc(r.process_note)}</div>`,
     r.no_attempt && `<div class="flag warn">No attempt was submitted. Next time, talk through the approach out loud even if the code isn't there: that counts for a lot.</div>`,
     r.recalibration_flag && `<div class="flag info">A large test timed out even though your approach is optimal. That's our time limit, not you: it's flagged for re-calibration and didn't cost you points.</div>`,
     r.approach_credit && `<div class="flag info">You gave up, but you described a sound approach: ${r.approach_credit} points of partial credit.</div>`,
