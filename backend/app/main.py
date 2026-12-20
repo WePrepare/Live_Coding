@@ -10,7 +10,7 @@ from ai_core.signed_identity import install_from_env
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import config
+from . import config, deps
 from .api import router
 from .languages import LANGUAGES
 from .llm import llm
@@ -57,6 +57,13 @@ async def health():
             "judge_queue": {"waiting": queue().ahead(), "running": queue().running, "workers": config.JUDGE_WORKERS},
             "warm_containers": pool().ready.qsize() if runner_name() == "docker" else None,
             "problems": len(PROBLEMS)}
+
+
+@app.get("/v1/deps")
+async def dependencies(force: bool = False):
+    """The one path every module serves: which upstreams answer, for the platform System page.
+    All are optional (module.json), so a down one never fails a round; see deps.py."""
+    return await deps.statuses(force=force)
 
 
 @app.get("/api/module")
