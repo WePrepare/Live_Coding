@@ -355,7 +355,11 @@ async def final_report(session: Session, problem: Problem, code: str, language: 
     no_attempt = is_no_attempt(code, problem, language)
     a = analyze(code, problem.function_name) if language == "python" else None
     m = markers(session)
-    process = process_score(session)
+    # "How you worked" starts at full marks and only loses points, so a student who never said a word
+    # would keep 20/20 for a talk that never happened. Unscored instead, and the report says why; the
+    # hints and runs it would have counted are still listed.
+    talked = bool(session.utterances)
+    process = process_score(session) if talked else None
 
     report: dict = {
         "max": 100, "weights": WEIGHTS, "language": language,
@@ -428,8 +432,11 @@ async def final_report(session: Session, problem: Problem, code: str, language: 
         "correctness": None if correctness is None else round(correctness, 1),
         "efficiency": None if efficiency is None else round(efficiency, 1),
         "quality": round(float(review["quality"]), 1),
-        "process": round(process, 1),
+        "process": None if process is None else round(process, 1),
     }
+    if process is None:
+        report["process_note"] = ("How you worked isn't scored: nothing was said to the interviewer, so there was "
+                                  "no thinking to read. Talk through your approach next time and it will count.")
     measured = {k: v for k, v in breakdown.items() if v is not None}
     report["max"] = sum(WEIGHTS[k] for k in measured)
     report["total"] = round(sum(measured.values()), 1)

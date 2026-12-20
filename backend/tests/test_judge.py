@@ -39,6 +39,28 @@ def test_compile_error_runs_are_not_failed_runs():
     assert process_score(s) == 20
 
 
+STARTER = "def two_sum(nums, target):\n    pass\n"
+
+
+def test_how_you_worked_is_unscored_when_nobody_talked_and_says_why():
+    """Row 27 of the 20 Dec live run: silence kept 20/20. No docker: a no-attempt submit, execution handed in."""
+    from app.sandbox import ExecutionResult
+
+    s = Session("two-sum", "beginner")
+    rep = run(final_report(s, P, STARTER, ex=ExecutionResult()))
+    assert rep["breakdown"]["process"] is None and "isn't scored" in rep["process_note"]
+    assert rep["max"] == 80 and "process" not in {k for k, v in rep["breakdown"].items() if v is not None}
+
+
+def test_how_you_worked_is_scored_once_something_was_said():
+    from app.sandbox import ExecutionResult
+
+    s = Session("two-sum", "beginner")
+    s.utterances = [{"t_ms": 5000, "text": "I would try a hash map", "dur_ms": 2000}]
+    rep = run(final_report(s, P, STARTER, ex=ExecutionResult()))
+    assert rep["breakdown"]["process"] == 20 and "process_note" not in rep and rep["max"] == 100
+
+
 def test_own_tests_and_stating_the_approach_earn_process_credit():
     s = Session("two-sum", "beginner")
     s.hints = [HintRecord(time.time(), 3, "request", "x", "no-run")]            # -4

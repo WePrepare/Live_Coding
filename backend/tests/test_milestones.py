@@ -236,7 +236,7 @@ def test_live_socket_run_help_and_submit_lock(client):
         assert until(ws, "hint")[0]["trigger"] == "inefficiency"
 
         rep = client.post(f"/v1/coding/{tid}/submit", json={"language": "python", "source": SLOW}, headers=h).json()["report"]
-        assert rep["breakdown"]["efficiency"] == 0 and rep["breakdown"]["process"] == 19.0
+        assert rep["breakdown"]["efficiency"] == 0 and rep["breakdown"]["process"] is None
         assert rep["hints_used"] == [{"rung": 1, "trigger": "request"}, {"rung": 1, "trigger": "inefficiency"}]
         assert client.post(f"/v1/coding/{tid}/run", json={"language": "python", "source": GOOD}, headers=h).status_code == 409
 
