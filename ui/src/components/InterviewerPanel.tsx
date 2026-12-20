@@ -8,7 +8,29 @@
  */
 import type { CodingRequest } from "../types";
 import { Icon } from "../ui/Icon";
+import { statementParagraphs } from "../statement";
 import { SayBox } from "./SayBox";
+
+/** The problem statement, with its `code` drawn as code and its paragraphs kept. */
+function Statement({ text }: { text: string }) {
+  return (
+    <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-ink-soft">
+      {statementParagraphs(text).map((pieces, i) => (
+        <p key={i}>
+          {pieces.map((piece, j) =>
+            piece.code ? (
+              <code key={j} className="rounded bg-surface-sunken px-1 py-0.5 font-mono text-[13px] text-ink">
+                {piece.text}
+              </code>
+            ) : (
+              <span key={j}>{piece.text}</span>
+            ),
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 export function QuestionCard({ request }: { request: CodingRequest }) {
   const q = request.question;
@@ -21,7 +43,7 @@ export function QuestionCard({ request }: { request: CodingRequest }) {
         {mins && <span className="font-medium normal-case tracking-normal">· about {mins} minutes</span>}
       </p>
       <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-ink">{q.title}</h2>
-      <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{q.prompt}</p>
+      <Statement text={q.prompt} />
 
       <div className="mt-4 space-y-2">
         {q.examples.map((ex, i) => (
