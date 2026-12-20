@@ -162,6 +162,7 @@ function RemotePage() {
       <LiveCoding
         request={round.request}
         judge={round.judge}
+        onSay={round.say}
         onSubmit={({ language, code }) => void round.submit(language, code).then(setResult).catch((e: Error) => setError(e.message))}
       />
       {result && (
