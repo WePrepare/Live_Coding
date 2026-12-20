@@ -21,7 +21,10 @@ from starlette.requests import HTTPConnection
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from ai_core.identity import Role, principal_from_headers
+
 from . import engine as engines
+from . import practice_state
 from . import company_index, m04_report
 from .languages import LANGUAGES
 from .problems import PROBLEMS, get_problem
@@ -163,6 +166,50 @@ async def create_turn(body: TurnCreate, request: Request):
 
 
 # --------------------------------------------------------------------------- turn routes
+
+# --------------------------------------------------------------------------- the student's practice
+# Progress and drafts from the shell's coding page, kept with the account (e2e 2026-12-20, finding
+# 25): the page used to keep them in one browser's localStorage only. Who is asking is the shell's
+# signed identity, never a header a browser can set.
+
+
+def _student(request: Request) -> str:
+    principal = principal_from_headers(dict(request.headers))
+    if principal is None or principal.role is not Role.student or not principal.candidate_id:
+        raise HTTPException(401, "Sign in as a student to keep your practice.")
+    return principal.candidate_id
+
+
+class StateValue(BaseModel):
+    value: str = Field(max_length=practice_state.MAX_VALUE)
+
+
+@router.get("/practice/state")
+def get_practice_state(request: Request) -> dict:
+    """Everything the coding page kept for the signed-in student, key by key."""
+    return {"items": practice_state.read_all(_student(request))}
+
+
+@router.put("/practice/state/{key}")
+def put_practice_state(key: str, body: StateValue, request: Request) -> dict:
+    student = _student(request)
+    if not practice_state.KEY.match(key):
+        raise HTTPException(422, "That can't be kept.")
+    try:
+        practice_state.write(student, key, body.value)
+    except practice_state.Full:
+        raise HTTPException(409, "Too much kept already; clear some drafts first.") from None
+    return {"saved": key}
+
+
+@router.delete("/candidate/{candidate_id}", tags=["rights"])
+def erase_candidate(candidate_id: str, request: Request) -> dict:
+    """Settings \u203a Your data: the student's kept progress and drafts go."""
+    principal = principal_from_headers(dict(request.headers))
+    if principal is None or not (principal.is_self(candidate_id) or principal.role is Role.admin):
+        raise HTTPException(403, "You can only erase your own practice.")
+    return {"erased": candidate_id, "removed": practice_state.erase(candidate_id)}
+
 
 @router.get("/{turn_id}")
 async def turn_state(turn_id: str):

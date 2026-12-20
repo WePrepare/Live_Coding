@@ -6,3 +6,6 @@ __pycache__/
 
 # launch.ps1's PID files
 .run/
+
+# students' kept practice (app/practice_state.py)
+practice_state.db*
