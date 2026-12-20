@@ -45,7 +45,16 @@ export interface RemoteRound {
   submit(language: Language, code: string): Promise<SubmitResult>;
   /** Languages this backend can actually execute; the rest are read, not run. */
   runnable: Language[];
+  /**
+   * Tell the interviewer something by typing (FR-7.10): what the candidate would have said out loud. It is read
+   * the way speech is, as the thinking behind the code, so a candidate without a microphone can still earn
+   * "How you worked". Resolves false when it did not reach the backend.
+   */
+  say(text: string): Promise<boolean>;
 }
+
+/** The most the backend accepts in one utterance. */
+export const MAX_SAY_CHARS = 2000;
 
 const json = (v: unknown) => JSON.stringify(v);
 
@@ -117,6 +126,7 @@ export async function openRemoteRound(
   const question = questionOf(turn.problem);
   const visibleTotal = question.tests.filter((t) => t.visible).length;
   const runnable = turn.problem.languages.filter((l) => l.runnable).map((l) => l.id as Language);
+  const openedAt = Date.now();
 
   const judge: Judge = {
     async run(req, onEvent, signal) {
@@ -182,6 +192,20 @@ export async function openRemoteRound(
     },
     judge,
     runnable,
+    async say(text) {
+      const said = text.trim().slice(0, MAX_SAY_CHARS);
+      if (!said) return false;
+      try {
+        const r = await fetchImpl(`${api}/${turn.turn_id}/narration`, {
+          method: "POST",
+          headers,
+          body: json({ t_ms: Math.max(0, Date.now() - openedAt), text: said, source: "typed" }),
+        });
+        return r.ok;
+      } catch {
+        return false;
+      }
+    },
     async submit(lang, code) {
       const r = await fetchImpl(`${api}/${turn.turn_id}/submit`, { method: "POST", headers, body: json({ language: lang, source: code }) });
       if (!r.ok) throw new Error(`The coding service refused the submit (${r.status}).`);

@@ -8,6 +8,7 @@
  */
 import type { CodingRequest } from "../types";
 import { Icon } from "../ui/Icon";
+import { SayBox } from "./SayBox";
 
 export function QuestionCard({ request }: { request: CodingRequest }) {
   const q = request.question;
@@ -44,7 +45,7 @@ export function QuestionCard({ request }: { request: CodingRequest }) {
   );
 }
 
-export function InterviewerCard({ reason }: { reason?: string }) {
+export function InterviewerCard({ reason, onSay }: { reason?: string; onSay?: (text: string) => Promise<boolean> }) {
   return (
     <section aria-label="Your interviewer" className="panel p-5">
       <div className="flex items-center gap-3">
@@ -59,15 +60,16 @@ export function InterviewerCard({ reason }: { reason?: string }) {
       <p className="mt-4 rounded-xl border border-brand-line bg-brand-soft px-4 py-3 text-[14px] leading-relaxed text-ink">
         {reason ?? "Talk me through your approach before you write it. I'm more interested in how you think than in a perfect first try."}
       </p>
+      {onSay && <SayBox onSay={onSay} />}
     </section>
   );
 }
 
-export function InterviewerPanel({ request }: { request: CodingRequest }) {
+export function InterviewerPanel({ request, onSay }: { request: CodingRequest; onSay?: (text: string) => Promise<boolean> }) {
   return (
     <div className="flex flex-col gap-4">
       <QuestionCard request={request} />
-      <InterviewerCard reason={request.reason} />
+      <InterviewerCard reason={request.reason} onSay={onSay} />
     </div>
   );
 }

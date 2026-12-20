@@ -62,6 +62,11 @@ export interface LiveCodingProps {
   pinnedProblem?: string;
   /** Changes when the host moves to its next question, so "Sent" goes back to the submit label. */
   resetKey?: string;
+  /**
+   * Lets the candidate answer the interviewer by typing (a `RemoteRound`'s `say`). Shown in the page layout's
+   * interviewer card; without it there is no box, as in a mock round that has no backend to hear it.
+   */
+  onSay?: (text: string) => Promise<boolean>;
 }
 
 const BUFFER_EVENT_DEBOUNCE_MS = 1500;
@@ -91,6 +96,7 @@ export function LiveCoding({
   submitDisabled = false,
   resetKey,
   pinnedProblem,
+  onSay,
 }: LiveCodingProps) {
   const q = request.question;
   // A question spoken in an interview carries no tests yet: the editor then has no Run and no test panel,
@@ -386,7 +392,7 @@ export function LiveCoding({
   }
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(300px,360px)_1fr]">
-      {interviewer ?? <InterviewerPanel request={request} />}
+      {interviewer ?? <InterviewerPanel request={request} onSay={onSay} />}
       {workspace}
     </div>
   );
