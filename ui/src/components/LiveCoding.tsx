@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { createMockAssistant } from "../assist";
-import { bufferKey, createAutosaver, loadBuffer, type KV } from "../autosave";
+import { bufferKey, createAutosaver, loadBuffer, saveLine, type KV, type SaveWhere } from "../autosave";
 import { APP_THEME_ID, EDITOR_THEMES, loadEditorThemeId, saveEditorThemeId } from "../editorThemes";
 import { createMockJudge, workerExec } from "../runner";
 import {
@@ -73,11 +73,14 @@ const BUFFER_EVENT_DEBOUNCE_MS = 1500;
 
 function browserStorage(): KV {
   try {
-    return window.localStorage;
+    // Wrapped, not returned as is: Storage answers any property name with a stored item, so `where` or
+    // `retry` on the bare object could be a student's string.
+    const ls = window.localStorage;
+    return { getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v) };
   } catch {
-    // Blocked storage: an in-memory stand-in keeps the editor working for this visit.
+    // Blocked storage: an in-memory stand-in keeps the editor working for this visit, and says so (A83).
     const m = new Map<string, string>();
-    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), where: () => "tab" };
   }
 }
 
@@ -112,6 +115,8 @@ export function LiveCoding({
   const [language, setLanguage] = useState<Language>(request.language ?? "python");
   const [code, setCode] = useState(() => loadBuffer(kv, q.id, request.language ?? "python") ?? q.starters[request.language ?? "python"]);
   const [saved, setSaved] = useState<"idle" | "saved" | "failed">("idle");
+  const [where, setWhere] = useState<SaveWhere | null>(null);
+  const [copied, setCopied] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [results, setResults] = useState<Record<string, TestResult>>({});
   const [summary, setSummary] = useState<RunSummary | null>(null);
@@ -140,6 +145,34 @@ export function LiveCoding({
     [kv, q.id, language],
   );
   useEffect(() => () => saver.stop(), [saver]);
+
+  // Where this draft is kept, from the host's store when it knows (24 Dec audit, A83).
+  const draftKey = bufferKey(q.id, language);
+  useEffect(() => {
+    const read = () => setWhere(kv.where ? kv.where(draftKey) : null);
+    read();
+    return kv.subscribe?.(read);
+  }, [kv, draftKey, saved]);
+  const onlyHere = saved === "failed" || (saved !== "idle" && where === "tab");
+  // Closing the tab with the only copy in it asks first.
+  useEffect(() => {
+    if (!onlyHere) return undefined;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [onlyHere]);
+  const copyCode = () => {
+    void navigator.clipboard?.writeText(codeRef.current).then(() => setCopied(true), () => setCopied(false));
+  };
+  const retrySave = () => {
+    setCopied(false);
+    saver.update(codeRef.current);
+    saver.flush();
+    kv.retry?.();
+  };
 
   // Hosts can ask for the live buffer at any moment (the interviewer references it in its questions).
   useEffect(() => {
@@ -319,9 +352,21 @@ export function LiveCoding({
                 </optgroup>
               </select>
             </label>
-            <span className="hidden text-xs text-ink-faint sm:inline" aria-live="polite">
-              {saved === "failed" ? "Could not save in this browser" : saved === "saved" ? "Saved" : "Saves as you type"}
-            </span>
+            {onlyHere ? (
+              <span role="alert" className="flex flex-wrap items-center gap-2 text-xs text-ink">
+                {saveLine(saved, where, !!kv.retry)}
+                <button type="button" onClick={copyCode} className="rounded-full border border-line px-2.5 py-0.5 font-medium text-ink hover:bg-surface-sunken">
+                  {copied ? "Copied" : "Copy code"}
+                </button>
+                <button type="button" onClick={retrySave} className="rounded-full border border-line px-2.5 py-0.5 font-medium text-ink hover:bg-surface-sunken">
+                  Retry save
+                </button>
+              </span>
+            ) : (
+              <span className="hidden text-xs text-ink-faint sm:inline" aria-live="polite">
+                {saveLine(saved, where, !!kv.retry)}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {hasTests && (
