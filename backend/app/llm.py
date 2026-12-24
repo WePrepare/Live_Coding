@@ -57,7 +57,7 @@ class LLM:
             return None
 
     async def _chat(self, model: str, system: str, user: str,
-                          max_tokens: int, temperature: float) -> str | None:
+                    max_tokens: int, temperature: float) -> str | None:
         body = {
             "model": model, "temperature": temperature,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
