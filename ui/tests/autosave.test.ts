@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { bufferKey, createAutosaver, loadBuffer } from "../src/autosave.ts";
+import { bufferKey, createAutosaver, loadBuffer, saveLine } from "../src/autosave.ts";
 import type { Timers } from "../src/autosave.ts";
 
 function fakeTimers() {
@@ -84,5 +84,13 @@ function store() {
     null,
   );
 }
+
+// 24 Dec audit, A83: the label never says "Saved" before the text outlives the tab.
+assert.equal(saveLine("idle", null, false), "Saves as you type");
+assert.equal(saveLine("saved", null, false), "Saved in this browser");
+assert.equal(saveLine("saved", "account", true), "Saved to your account");
+assert.match(saveLine("saved", "device", true), /^Saved on this device/);
+assert.match(saveLine("saved", "tab", true), /^Only in this tab/);
+assert.match(saveLine("failed", null, false), /^Only in this tab/);
 
 console.log("autosave: ok");

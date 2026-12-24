@@ -9,6 +9,25 @@
 export interface KV {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  /**
+   * Where a key's latest text is kept, when the host knows (24 Dec audit, A83): "account" once the
+   * student's account has it, "device" in this browser's storage, "tab" in memory only.
+   */
+  where?(key: string): SaveWhere;
+  /** Called whenever `where` may have changed. Returns the unsubscribe. */
+  subscribe?(listener: () => void): () => void;
+  /** Send again what the account has not confirmed. */
+  retry?(): void;
+}
+
+export type SaveWhere = "account" | "device" | "tab";
+
+/** What the screen says about a draft: never "Saved" before the text is kept somewhere that outlives the tab. */
+export function saveLine(saved: "idle" | "saved" | "failed", where: SaveWhere | null, hasAccount: boolean): string {
+  if (saved === "failed" || where === "tab") return "Only in this tab: copy your code before you leave";
+  if (saved === "idle") return "Saves as you type";
+  if (where === "account") return "Saved to your account";
+  return hasAccount ? "Saved on this device · your account catches up" : "Saved in this browser";
 }
 
 export const bufferKey = (questionId: string, language: string) => `m07:buffer:${questionId}:${language}`;

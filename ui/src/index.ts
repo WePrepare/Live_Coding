@@ -23,6 +23,9 @@ export { createMockAssistant, summariseAssist } from "./assist";
 export type { AssistSummary } from "./assist";
 export type { Exec } from "./runner";
 export { LANGUAGES } from "./types";
+// The draft key, so a host that keeps drafts can say where one is (24 Dec audit, A83).
+export { bufferKey } from "./autosave";
+export type { SaveWhere } from "./autosave";
 export { EDITOR_THEMES } from "./editorThemes";
 export type { EditorTheme } from "./editorThemes";
 export type {

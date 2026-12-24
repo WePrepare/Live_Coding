@@ -11,6 +11,7 @@ import type { Monaco as MonacoApi } from "@monaco-editor/react";
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { findTheme, toMonacoTheme } from "../editorThemes";
+import { indent, outdent } from "../plainEditor";
 import { LANGUAGES, type Language } from "../types";
 import { Icon } from "../ui/Icon";
 
@@ -125,6 +126,8 @@ export function EditorPane({
   const dark = useDark();
   const [ready, setReady] = useState(false);
   const [fallback, setFallback] = useState(false);
+  // A82 (24 Dec audit): in the plain editor Tab moves focus unless the student turns indenting on.
+  const [tabIndents, setTabIndents] = useState(false);
   const monacoRef = useRef<MonacoApi | null>(null);
 
   // The palette or the chosen theme changed: re-apply.
@@ -148,20 +151,46 @@ export function EditorPane({
           className="flex items-center gap-2 border-b border-line bg-surface-sunken px-4 py-2 text-xs text-ink-soft"
         >
           <Icon name="alert" size={14} />
-          The code editor could not load, so this is a plain editor. You can still run your code and tests.
+          <span className="min-w-0 flex-1">
+            The code editor could not load, so this is a plain editor. You can still run your code and tests.
+          </span>
+          <button
+            type="button"
+            aria-pressed={tabIndents}
+            onClick={() => setTabIndents((t) => !t)}
+            className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-ink hover:bg-surface"
+          >
+            {tabIndents ? "Tab indents · Esc to stop" : "Tab indents: off"}
+          </button>
         </div>
+        <p id="plain-editor-keys" className="sr-only">
+          Tab moves to the next control. Press Control M, or the Tab indents button, to indent with Tab; Escape
+          turns it off.
+        </p>
         <textarea
           aria-label="Code"
+          aria-describedby="plain-editor-keys"
           value={value}
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Tab") return;
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "m") {
+              e.preventDefault();
+              setTabIndents((t) => !t);
+              return;
+            }
+            if (e.key === "Escape" && tabIndents) {
+              e.preventDefault();
+              setTabIndents(false);
+              return;
+            }
+            // Tab and Shift+Tab move focus by default: the editor is never a keyboard trap.
+            if (e.key !== "Tab" || !tabIndents) return;
             e.preventDefault();
             const el = e.currentTarget;
-            const { selectionStart: s, selectionEnd: end } = el;
-            onChange(value.slice(0, s) + "    " + value.slice(end));
-            requestAnimationFrame(() => el.setSelectionRange(s + 4, s + 4));
+            const edit = (e.shiftKey ? outdent : indent)(value, el.selectionStart, el.selectionEnd);
+            onChange(edit.value);
+            requestAnimationFrame(() => el.setSelectionRange(edit.start, edit.end));
           }}
           style={fixed ? { backgroundColor: fixed.bg, color: fixed.fg } : undefined}
           className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-[13.5px] leading-6 text-ink outline-none"
