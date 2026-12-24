@@ -9,7 +9,7 @@ the round.
 The spec is `plan_in_depth/M07_Live_Coding.md` on the `todo` branch, and its running status
 is `M07_Live_Coding_TODO.md` next to it.
 
-Works fully offline. With an `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, hints are written by
+Works fully offline. With an `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `GROQ_API_KEY`, hints are written by
 a model and the code is reviewed by one; without a key, every path has a rule-based fallback.
 
 ## Contents
@@ -144,7 +144,7 @@ Environment variables (see `.env.example`); all optional.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY` | empty | Model-written hints and reviews; empty = offline fallbacks |
+| `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY` / `GROQ_API_KEY` | empty | Model-written hints and reviews; empty = offline fallbacks |
 | `LLM_PROVIDER`, `HELPER_MODEL`, `JUDGE_MODEL` | from the key | Provider and models |
 | `SANDBOX` | `auto` | `auto`, `docker`, `judge0` or `local` |
 | `SANDBOX_IMAGE` | `lcs-sandbox:1` | Image for the docker runner |
@@ -184,7 +184,7 @@ backend/app/
   helper.py        hint policy and generation (unchanged rules)
   session.py       turn state, skill estimator, Redis-mirrored store
   analysis.py      Python AST checks
-  llm.py           OpenRouter / Anthropic wrapper with fallbacks
+  llm.py           OpenRouter / Anthropic / Groq wrapper with fallbacks
 backend/scripts/
   calibrate.py     re-measure time limits (FR-7.4)
   loadtest.py      judge latency and burst load (AC-7.3)
