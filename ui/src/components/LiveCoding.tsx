@@ -139,6 +139,8 @@ export function LiveCoding({
   const emit = useRef(onEvent);
   emit.current = onEvent;
   const abortRef = useRef<AbortController | null>(null);
+  /** The code the test results on screen are about. */
+  const ranRef = useRef<string | null>(null);
 
   const saver = useMemo(
     () => createAutosaver(kv, bufferKey(q.id, language), { onSaved: (ok) => setSaved(ok ? "saved" : "failed") }),
@@ -228,11 +230,7 @@ export function LiveCoding({
     saver.flush();
     setLanguage(next);
     setCode(loadBuffer(kv, q.id, next) ?? q.starters[next]);
-    setResults({});
-    setSummary(null);
-    setUnavailable(null);
-    setCompileMessage(null);
-    setPhase("idle");
+    clearResults();
     emit.current?.({ kind: "language", language: next });
   };
 
@@ -240,8 +238,17 @@ export function LiveCoding({
   const shownTests = useMemo(() => allTests.filter((t) => t.visible), [allTests]);
   const hiddenCount = allTests.filter((t) => !t.visible).length;
 
+  const clearResults = () => {
+    setResults({});
+    setSummary(null);
+    setUnavailable(null);
+    setCompileMessage(null);
+    setPhase("idle");
+  };
+
   const run = async () => {
     saver.flush();
+    ranRef.current = codeRef.current;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -299,6 +306,12 @@ export function LiveCoding({
 
   const submit = () => {
     saver.flush();
+    // Results of an older version of the code are not about what is being sent: "Wrong answer" stayed on screen
+    // beside a solved submission (24 Dec trial check). A run of this same code keeps its results.
+    if (ranRef.current !== null && ranRef.current !== codeRef.current) {
+      abortRef.current?.abort();
+      clearResults();
+    }
     setSubmitted(true);
     emit.current?.({ kind: "submit", language, code: codeRef.current, at: Date.now() });
     onSubmit?.({ language, code: codeRef.current });
