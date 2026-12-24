@@ -25,13 +25,19 @@ ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY")
 OPENROUTER_API_KEY = _env("OPENROUTER_API_KEY")
 OPENROUTER_URL = _env("OPENROUTER_URL", "https://openrouter.ai/api/v1/chat/completions")
 OPENROUTER_REASONING = _env("OPENROUTER_REASONING", "0") == "1"
+GROQ_API_KEY = _env("GROQ_API_KEY")
+GROQ_URL = _env("GROQ_URL", "https://api.groq.com/openai/v1/chat/completions")
 
-# "openrouter" | "anthropic" | "" (offline). Defaults to whichever key is set, OpenRouter first.
-LLM_PROVIDER = _env("LLM_PROVIDER") or ("openrouter" if OPENROUTER_API_KEY else "anthropic" if ANTHROPIC_API_KEY else "")
+# "openrouter" | "anthropic" | "groq" | "" (offline). Defaults to whichever key is set, in that order.
+LLM_PROVIDER = _env("LLM_PROVIDER") or ("openrouter" if OPENROUTER_API_KEY else "anthropic" if ANTHROPIC_API_KEY
+                                       else "groq" if GROQ_API_KEY else "")
 
 if LLM_PROVIDER == "openrouter":
     HELPER_MODEL = _env("HELPER_MODEL", "nvidia/nemotron-3.5-lightning:free")
     JUDGE_MODEL = _env("JUDGE_MODEL", "nvidia/nemotron-3.5-lightning:free")
+elif LLM_PROVIDER == "groq":
+    HELPER_MODEL = _env("HELPER_MODEL", "openai/gpt-oss-20b")
+    JUDGE_MODEL = _env("JUDGE_MODEL", "openai/gpt-oss-120b")
 else:
     HELPER_MODEL = _env("HELPER_MODEL", "claude-haiku-4-5-20251001")   # fast, cheap: live hints
     JUDGE_MODEL = _env("JUDGE_MODEL", "claude-sonnet-5-5")              # stronger: final review

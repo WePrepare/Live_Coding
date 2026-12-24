@@ -1,4 +1,4 @@
-"""Thin wrapper over the LLM provider: OpenRouter (chat completions) or the Anthropic Messages API.
+"""Thin wrapper over the LLM provider: OpenRouter or Groq (chat completions), or the Anthropic Messages API.
 
 If no API key is set, or a call fails, methods return None and the
 helper/judge fall back to their rule-based paths, so the app always works offline.
@@ -28,6 +28,9 @@ class LLM:
         if self.provider == "openrouter" and config.OPENROUTER_API_KEY:
             self.client = httpx.AsyncClient(
                 timeout=45, headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"})
+        elif self.provider == "groq" and config.GROQ_API_KEY:
+            self.client = httpx.AsyncClient(
+                timeout=45, headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"})
         elif self.provider == "anthropic" and AsyncAnthropic and config.ANTHROPIC_API_KEY:
             self.client = AsyncAnthropic(api_key=config.ANTHROPIC_API_KEY)
 
@@ -39,8 +42,8 @@ class LLM:
                    max_tokens: int = 400, temperature: float = 0.3) -> str | None:
         if not self.client:
             return None
-        if self.provider == "openrouter":
-            return await self._openrouter(model, system, user, max_tokens, temperature)
+        if self.provider in ("openrouter", "groq"):
+            return await self._chat(model, system, user, max_tokens, temperature)
         try:
             msg = await self.client.messages.create(
                 model=model, system=system, max_tokens=max_tokens, temperature=temperature,
@@ -53,17 +56,22 @@ class LLM:
             log.warning("LLM call failed: %s", e)
             return None
 
-    async def _openrouter(self, model: str, system: str, user: str,
+    async def _chat(self, model: str, system: str, user: str,
                           max_tokens: int, temperature: float) -> str | None:
         body = {
             "model": model, "temperature": temperature,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            # reasoning tokens count against max_tokens, so leave room for the answer itself
-            "max_tokens": max_tokens + (2000 if config.OPENROUTER_REASONING else 0),
-            "reasoning": {"enabled": config.OPENROUTER_REASONING},
         }
+        # reasoning tokens count against max_tokens, so leave room for the answer itself
+        if self.provider == "groq":     # its default models always reason
+            url = config.GROQ_URL
+            body |= {"max_tokens": max_tokens + 2000, "reasoning_effort": "low"}
+        else:
+            url = config.OPENROUTER_URL
+            body |= {"max_tokens": max_tokens + (2000 if config.OPENROUTER_REASONING else 0),
+                     "reasoning": {"enabled": config.OPENROUTER_REASONING}}
         try:
-            r = await self.client.post(config.OPENROUTER_URL, json=body)
+            r = await self.client.post(url, json=body)
             r.raise_for_status()
             out = (r.json()["choices"][0]["message"].get("content") or "").strip()
             return out or None
