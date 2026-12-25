@@ -18,6 +18,8 @@ import time
 import uuid
 from dataclasses import dataclass, asdict
 
+from ai_core import student_keys
+
 from . import complexity, config
 from .analysis import CodeAnalysis, analyze
 from .languages import LANGUAGES
@@ -279,7 +281,8 @@ Return ONLY a JSON object with keys:
   "summary": one sentence that says the code was read, not run."""
 
 
-async def _llm_review(problem: Problem, code: str, language: str, graded: list[GradedTest] | None) -> dict | None:
+async def _llm_review(problem: Problem, code: str, language: str, graded: list[GradedTest] | None,
+                      student: str | None = None) -> dict | None:
     if graded is None:
         system, tail = READ_SYSTEM, "The code was not executed."
     else:
@@ -294,7 +297,8 @@ async def _llm_review(problem: Problem, code: str, language: str, graded: list[G
     user = (f"Problem: {problem.title}\n{problem.statement}\n\nExpected complexity: {problem.expected_complexity}\n"
             f"Language: {LANGUAGES[language].label if language in LANGUAGES else language}\n\n"
             f"Submitted code:\n{numbered(code)}\n\n{tail}")
-    data = await llm.json(model=config.JUDGE_MODEL, system=system, user=user, max_tokens=500, temperature=0.0)
+    with student_keys.acting_for(student):
+        data = await llm.json(model=config.JUDGE_MODEL, system=system, user=user, max_tokens=500, temperature=0.0)
     if not data or "quality" not in data:
         return None
     try:
@@ -383,7 +387,7 @@ async def final_report(session: Session, problem: Problem, code: str, language: 
         scored_by = "rule"
     elif unavailable:
         # FR-7.17: score by reading. Correctness only when a model read the code; otherwise unmeasured.
-        review = await _llm_review(problem, code, language, None)
+        review = await _llm_review(problem, code, language, None, session.candidate_id)
         emp = None
         graded = []
         scored_by = "reading"
@@ -419,7 +423,7 @@ async def final_report(session: Session, problem: Problem, code: str, language: 
                     g.note += " (timed out, but the approach is optimal: flagged for re-calibration)"
         correctness = WEIGHTS["correctness"] * sum(g.status == "pass" for g in core) / (len(core) or 1)
         efficiency = WEIGHTS["efficiency"] * sum(g.status == "pass" for g in stress) / (len(stress) or 1)
-        review = await _llm_review(problem, code, language, graded) or _heuristic_quality(static.loop_depth, a)
+        review = await _llm_review(problem, code, language, graded, session.candidate_id) or _heuristic_quality(static.loop_depth, a)
 
     # EC-7.14: gave up, but discussed a sound approach -> partial credit
     if session.gave_up and not (correctness or 0) >= APPROACH_CREDIT:

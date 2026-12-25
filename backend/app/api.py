@@ -151,6 +151,7 @@ async def create_turn(body: TurnCreate, request: Request):
     if not p:
         raise HTTPException(404, "Unknown problem.")
     _check_language(body.language)
+    engines.forget(store.drop_old())
     s = Session(problem_id=p.id, declared_level=body.level, code=p.stub(body.language),
                 language=body.language, mode=body.mode,
                 candidate_id=m04_report.student_of(dict(request.headers)))
@@ -203,12 +204,15 @@ def put_practice_state(key: str, body: StateValue, request: Request) -> dict:
 
 
 @router.delete("/candidate/{candidate_id}", tags=["rights"])
-def erase_candidate(candidate_id: str, request: Request) -> dict:
-    """Settings \u203a Your data: the student's kept progress and drafts go."""
+async def erase_candidate(candidate_id: str, request: Request) -> dict:
+    """Settings \u203a Your data: the student's kept progress and drafts go, and every round they
+    started (its code, what they said and its result)."""
     principal = principal_from_headers(dict(request.headers))
     if principal is None or not (principal.is_self(candidate_id) or principal.role is Role.admin):
         raise HTTPException(403, "You can only erase your own practice.")
-    return {"erased": candidate_id, "removed": practice_state.erase(candidate_id)}
+    rounds = await store.erase(candidate_id)
+    engines.forget(rounds)
+    return {"erased": candidate_id, "removed": practice_state.erase(candidate_id) + len(rounds)}
 
 
 @router.get("/{turn_id}")

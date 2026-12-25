@@ -16,6 +16,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+from ai_core import student_keys
+
 from . import config
 from .judge import GradedTest
 from .llm import llm, numbered
@@ -198,6 +200,7 @@ async def generate(session: Session, problem: Problem, decision: HintDecision,
         f"Situation: {situation}\n\n"
         f"Previous hints (do not repeat): {previous or 'none'}"
     )
-    text = await llm.text(model=config.HELPER_MODEL, system=SYSTEM, user=user,
-                          max_tokens=300, temperature=0.4)
+    with student_keys.acting_for(session.candidate_id):
+        text = await llm.text(model=config.HELPER_MODEL, system=SYSTEM, user=user,
+                              max_tokens=300, temperature=0.4)
     return text or _fallback(problem, decision.rung, decision.trigger, visible, syntax, session.language)

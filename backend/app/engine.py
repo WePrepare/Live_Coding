@@ -486,6 +486,14 @@ async def engine_for(turn_id: str) -> TurnEngine | None:
     return eng
 
 
+def forget(turn_ids: list[str]) -> None:
+    """Drop the engines of rounds the store no longer holds, and stop what they were doing."""
+    for turn_id in turn_ids:
+        eng = _engines.pop(turn_id, None)
+        if eng is not None:
+            eng.close()
+
+
 def register(session: Session, problem: Problem) -> TurnEngine:
     eng = _engines[session.id] = TurnEngine(session, problem)
     return eng

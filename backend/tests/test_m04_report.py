@@ -63,9 +63,10 @@ def test_a_submitted_round_is_recorded():
     paths = [r.url.path for r in seen]
     assert paths == [f"/v1/candidates/{STUDENT}/consent", "/v1/concepts/resolve",
                      f"/v1/candidates/{STUDENT}/artifacts", f"/v1/candidates/{STUDENT}/observations"]
-    # Reads as the student; writes as a module, with the platform's secret.
-    assert seen[0].headers["x-candidate-id"] == STUDENT and seen[0].headers["x-role"] == "student"
-    assert seen[2].headers["x-service-secret"] == "m07-test-secret"
+    # Every call names the student and carries the platform's secret: M04 wants both (2026-12-25).
+    for r in seen:
+        assert r.headers["x-candidate-id"] == STUDENT and r.headers["x-role"] == "student"
+        assert r.headers["x-service-secret"] == "m07-test-secret"
     obs = json.loads(seen[3].content)["observations"]
     assert [o["kind"] for o in obs] == ["code_submitted"]
     assert obs[0]["response_model"] == "none", "uncalibrated: evidence, not an ability estimate"

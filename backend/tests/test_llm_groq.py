@@ -45,7 +45,7 @@ def test_groq_call_leaves_room_for_reasoning_and_sends_no_openrouter_fields(monk
     monkeypatch.setattr(config, "GROQ_API_KEY", "gsk-test", raising=False)
     model = LLM()
     assert model.enabled
-    model.client = httpx.AsyncClient(transport=httpx.MockTransport(handler), headers=model.client.headers)
+    model.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     text = asyncio.run(model.text(model="openai/gpt-oss-20b", system="s", user="u", max_tokens=300))
 
     assert text == "Check line 3."

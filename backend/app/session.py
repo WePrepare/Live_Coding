@@ -149,11 +149,17 @@ class Session:
 
 # ---------------------------------------------------------------- store
 
+#: A round nobody has touched for this long leaves this process's memory. It is a day, so a student
+#: can still come back to a round, or its report, the same evening.
+KEEP_ROUND_S = 24 * 3600
+
+
 class SessionStore:
     """In-memory store, mirrored to Redis when REDIS_URL is set (for review/analytics)."""
 
     def __init__(self):
         self._mem: dict[str, Session] = {}
+        self._erased: set[str] = set()          # rounds a student erased: a late save must not bring one back
         self._redis = None
         if config.REDIS_URL:
             try:
@@ -162,7 +168,33 @@ class SessionStore:
             except Exception:
                 self._redis = None
 
+    def drop_old(self, now: float | None = None) -> list[str]:
+        """Forget rounds idle for KEEP_ROUND_S; returns their ids. They were kept until the process
+        stopped, so a server that stays up held every round ever started."""
+        limit = (time.time() if now is None else now) - KEEP_ROUND_S
+        old = [i for i, s in self._mem.items() if max(s.started_at, s.last_activity) < limit]
+        for i in old:
+            del self._mem[i]
+        return old
+
+    async def erase(self, candidate_id: str) -> list[str]:
+        """Every round this student started: their code, what they said and their results."""
+        ids = {i for i, s in self._mem.items() if s.candidate_id == candidate_id}
+        if self._redis is not None:
+            async for key in self._redis.scan_iter("lcs:session:*"):
+                raw = await self._redis.get(key)
+                if raw and json.loads(raw).get("candidate_id") == candidate_id:
+                    ids.add(key.rsplit(":", 1)[-1])
+        self._erased |= ids
+        for i in ids:
+            self._mem.pop(i, None)
+            if self._redis is not None:
+                await self._redis.delete(f"lcs:session:{i}")
+        return sorted(ids)
+
     async def save(self, s: Session) -> None:
+        if s.id in self._erased:
+            return
         self._mem[s.id] = s
         if self._redis is not None:
             try:
