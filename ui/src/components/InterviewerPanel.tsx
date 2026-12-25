@@ -76,7 +76,7 @@ export function InterviewerCard({ reason, onSay }: { reason?: string; onSay?: (t
         </span>
         <div>
           <p className="text-sm font-semibold text-ink">Priya</p>
-          <p className="text-xs text-ink-faint">Technical interviewer · listening</p>
+          <p className="text-xs text-ink-faint">Technical interviewer{onSay ? " · reads what you type below" : ""}</p>
         </div>
       </div>
       <p className="mt-4 rounded-xl border border-brand-line bg-brand-soft px-4 py-3 text-[14px] leading-relaxed text-ink">
