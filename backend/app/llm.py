@@ -5,11 +5,13 @@ helper/judge fall back to their rule-based paths, so the app always works offlin
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
 
 import httpx
+from ai_core import student_keys
 
 from . import config
 
@@ -29,8 +31,7 @@ class LLM:
             self.client = httpx.AsyncClient(
                 timeout=45, headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"})
         elif self.provider == "groq" and config.GROQ_API_KEY:
-            self.client = httpx.AsyncClient(
-                timeout=45, headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"})
+            self.client = httpx.AsyncClient(timeout=45)     # the key goes on each call: see _groq_key
         elif self.provider == "anthropic" and AsyncAnthropic and config.ANTHROPIC_API_KEY:
             self.client = AsyncAnthropic(api_key=config.ANTHROPIC_API_KEY)
 
@@ -62,22 +63,37 @@ class LLM:
             "model": model, "temperature": temperature,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
+        headers = {}
+        key = ""
         # reasoning tokens count against max_tokens, so leave room for the answer itself
         if self.provider == "groq":     # its default models always reason
             url = config.GROQ_URL
+            key = await self._groq_key()
+            if not key:
+                return None
+            headers["Authorization"] = f"Bearer {key}"
             body |= {"max_tokens": max_tokens + 2000, "reasoning_effort": "low"}
         else:
             url = config.OPENROUTER_URL
             body |= {"max_tokens": max_tokens + (2000 if config.OPENROUTER_REASONING else 0),
                      "reasoning": {"enabled": config.OPENROUTER_REASONING}}
         try:
-            r = await self.client.post(url, json=body)
+            r = await self.client.post(url, json=body, headers=headers)
+            if r.is_error and key:
+                student_keys.note_refusal(r.status_code, r.text, key)
             r.raise_for_status()
             out = (r.json()["choices"][0]["message"].get("content") or "").strip()
             return out or None
         except Exception as e:
             log.warning("LLM call failed: %s", e)
             return None
+
+    @staticmethod
+    async def _groq_key() -> str:
+        """The student's own key when they saved one, else the platform's (ai_core.student_keys).
+        In a thread: the first ask of a minute is a call to M04."""
+        keys = await asyncio.to_thread(student_keys.keys_for, "groq", [config.GROQ_API_KEY])
+        return keys[0] if keys else ""
 
     async def json(self, **kwargs) -> dict | None:
         raw = await self.text(**kwargs)

@@ -104,8 +104,12 @@ async def report(
         return {"recorded": False, "why": "nothing to record"}
     own = client is None
     client = client or httpx.AsyncClient(timeout=5.0)
-    student = {"X-Role": "student", "X-Candidate-Id": candidate_id}
     try:
+        # The student is named, and the secret says a module is asking for them: where the shell's
+        # signed identity is on, M04 believes the first only with the second, and the secret alone
+        # opens nobody's record (2026-12-25: every round was refused at the consent read, and none
+        # reached the student's record).
+        student = {**_service_headers(), "X-Role": "student", "X-Candidate-Id": candidate_id}
         consent = await client.get(
             f"{base}/v1/candidates/{candidate_id}/consent", params={"purpose": "practice"}, headers=student
         )
@@ -124,7 +128,6 @@ async def report(
             return {"recorded": False, "why": f"no M04 concept for {labels}"}
 
         session_id, turn = round_ids(turn_id)
-        service = _service_headers()
         artifact = await client.post(
             f"{base}/v1/candidates/{candidate_id}/artifacts",
             json={
@@ -134,7 +137,7 @@ async def report(
                 "artifact_type": "code",
                 "content": source,
             },
-            headers=service,
+            headers=student,
         )
         artifact.raise_for_status()
         made = artifact.json()
@@ -164,7 +167,7 @@ async def report(
         written = await client.post(
             f"{base}/v1/candidates/{candidate_id}/observations",
             json={"observations": observations},
-            headers=service,
+            headers=student,
         )
         written.raise_for_status()
         return {"recorded": True, "concepts": concepts, "outcome": outcome}
