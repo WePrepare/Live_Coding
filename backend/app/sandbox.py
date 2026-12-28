@@ -437,8 +437,40 @@ def pool() -> WarmPool:
     return _pools[key]
 
 
+_compile_turns: dict[int, asyncio.Semaphore] = {}
+
+
+def _compile_turn() -> asyncio.Semaphore:
+    """Who may compile now, per event loop. Compiles that share a small, CPU-throttled host
+    all slow down together and run past COMPILE_S, so the rest wait here, before their
+    container starts and before their compile clock does."""
+    key = id(asyncio.get_running_loop())
+    if key not in _compile_turns:
+        _compile_turns[key] = asyncio.Semaphore(config.COMPILE_WORKERS)
+    return _compile_turns[key]
+
+
 async def _run_docker(prog: Program, wall_ms: int, cold: bool = False) -> tuple[str, str | None]:
     """Returns (stdout, infra_error). The container is killed at the wall-clock limit and after every run."""
+    turn = _compile_turn() if prog.language in ("java", "cpp") else None
+    if turn is not None:
+        await turn.acquire()
+    held = turn is not None
+
+    def give_up_turn() -> None:
+        nonlocal held
+        if held:
+            held = False
+            turn.release()
+
+    try:
+        return await _run_container(prog, wall_ms, cold, give_up_turn)
+    finally:
+        give_up_turn()
+
+
+async def _run_container(prog: Program, wall_ms: int, cold: bool, compiled) -> tuple[str, str | None]:
+    """One run in one container. `compiled` is called once compiling is over."""
     warm = None if cold else await pool().take()
     name = warm or "lcs-" + uuid.uuid4().hex[:16]
     files = dict(prog.files)
@@ -504,6 +536,7 @@ async def _run_docker(prog: Program, wall_ms: int, cold: bool = False) -> tuple[
             _bg(_docker_kill(name, proc))
             return (f"{prog.nonce}COMPILE\nCompilation took longer than {config.COMPILE_S:.0f} seconds. "
                     "Very large templates or constant expressions can do this; simplify and try again."), None
+        compiled()
         # 2) the program itself: killed at the wall-clock limit (EC-7.1)
         if not task.done():
             await asyncio.wait_for(asyncio.shield(task), timeout=wall_ms / 1000)
@@ -533,7 +566,7 @@ async def _run_docker(prog: Program, wall_ms: int, cold: bool = False) -> tuple[
     if proc.returncode in (1, 125, 126, 127) and prog.nonce not in out:
         msg = err.decode("utf-8", "replace")
         if warm and ("No such container" in msg or "is not running" in msg):
-            return await _run_docker(prog, wall_ms, cold=True)      # the warm container vanished: start one
+            return await _run_container(prog, wall_ms, True, compiled)  # the warm container vanished: start one
         return out, f"docker failed ({proc.returncode}): {msg[:300]}"
     return out, None
 
