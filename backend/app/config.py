@@ -59,6 +59,7 @@ WALL_MS = int(_env("SANDBOX_WALL_MS", "8000"))               # EC-7.1: wall-cloc
 SCALING_CAP_MS = int(_env("SCALING_CAP_MS", "15000"))        # §6.6: empirical scaling capped at 15 s
 SCALING_CALL_MS = 2000
 JUDGE_WORKERS = int(_env("JUDGE_WORKERS", "8"))              # §11: 8 judge workers
+COMPILE_WORKERS = int(_env("SANDBOX_COMPILE_WORKERS", "1"))  # javac / g++ at once; raise it on a host with spare CPU
 SANDBOX_POOL = int(_env("SANDBOX_POOL", "8"))                # warm single-use containers (docker runner)
 SANDBOX_POOL_TTL_S = 1800
 SANDBOX_STARTUP_S = float(_env("SANDBOX_STARTUP_S", "20"))  # container start-up, separate from WALL_MS
